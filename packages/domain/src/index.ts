@@ -10,3 +10,4 @@ export {
   type Cents,
   type MoneyLocale,
 } from './money';
+export { isStale, mergeNewest, type Versioned } from './version';
