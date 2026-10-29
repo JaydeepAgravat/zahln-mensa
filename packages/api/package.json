@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/fakeFetch.ts"
   },
   "scripts": {
     "generate": "openapi-typescript openapi.json -o src/schema.d.ts",
@@ -13,8 +14,12 @@
     "lint": "eslint .",
     "test": "vitest run"
   },
+  "dependencies": {
+    "openapi-fetch": "catalog:"
+  },
   "devDependencies": {
     "@mensa/config": "workspace:*",
+    "@mensa/domain": "workspace:*",
     "eslint": "catalog:",
     "openapi-typescript": "catalog:",
     "typescript": "catalog:",
