@@ -1,0 +1,16 @@
+{
+  "extends": "@mensa/config/tsconfig.base.json",
+  "compilerOptions": {
+    // The base allows only the language library. This package calls `fetch` and uses
+    // Request, Response, Headers and AbortController, so it needs their types. They come
+    // from "DOM": browsers have them and React Native provides the same globals.
+    // @mensa/domain stays without DOM, so pure logic cannot reach for the network by accident.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // Load no global type packages (no @types/node), same as @mensa/domain.
+    "types": [],
+    // Let tsc (and ESLint's type-aware rules) read eslint.config.js too.
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["src", "eslint.config.js"]
+}
