@@ -37,6 +37,13 @@ pre-commit:
       run: pnpm exec eslint --fix {staged_files}
       stage_fixed: true
 
+    - name: eslint (@mensa/domain)
+      # Same as above, for packages/domain.
+      root: packages/domain/
+      glob: '*.{ts,tsx,js,mjs,cjs}'
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
 # Runs on `git push`, before anything is sent to the remote; a failure cancels the push.
 # Git passes the pushed refs on stdin; a manual `lefthook run pre-push` has none and
 # skips the job ("no matching push files"), so add --force to try it by hand.

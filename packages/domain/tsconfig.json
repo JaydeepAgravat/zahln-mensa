@@ -1,0 +1,12 @@
+{
+  "extends": "@mensa/config/tsconfig.base.json",
+  "compilerOptions": {
+    // Load no global type packages (no @types/node): domain code cannot use Node or browser APIs by accident.
+    // Tests import describe/it/expect from 'vitest' explicitly, so no global test types are needed either.
+    "types": [],
+    // Let tsc (and ESLint's type-aware rules) read eslint.config.js too.
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["src", "eslint.config.js"]
+}
