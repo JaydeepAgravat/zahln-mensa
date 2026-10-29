@@ -18,3 +18,19 @@ export {
   toProblem,
   type ApiFailure,
 } from './errors';
+export {
+  backoffMs,
+  pollDelayMs,
+  sleep,
+  type BackoffOptions,
+  type Random,
+  type Sleep,
+} from './backoff';
+export {
+  DEFAULT_TIMEOUT_MS,
+  SAFE_ATTEMPTS,
+  isRetryable,
+  type ApiResult,
+  type CallOptions,
+  type RawResult,
+} from './call';

@@ -19,6 +19,8 @@
 
 import type { ServerClock } from '@mensa/domain';
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
+import { sleep, type Random, type Sleep } from './backoff';
+import { performCall, type ApiResult, type CallOptions, type RawResult } from './call';
 import type { paths } from './schema';
 
 /** A `fetch` as openapi-fetch calls it: one Request in, one Response out. */
@@ -42,16 +44,28 @@ export interface ApiConfig {
   clock?: Pick<ServerClock, 'observe'>;
   /** Replaces the global fetch; tests pass a fake here. */
   fetch?: FetchFn;
+  /** Source of chance for retry jitter. Default Math.random; tests pass a fixed value. */
+  random?: Random;
+  /** How retries wait. Default a real timer; tests pass one that returns at once. */
+  sleep?: Sleep;
 }
 
 /** The client: typed GET/POST methods for every path in the spec. */
 export interface Api {
   /**
-   * The openapi-fetch client. Example:
+   * The openapi-fetch client: one request, no time limit, no retry. Example:
    * `api.raw.GET('/orders/{orderId}', { params: { path: { orderId } } })`
-   * Later commits add timeouts, retries and helpers around it.
    */
   raw: Client<paths>;
+  /**
+   * Runs a `raw` request with a time limit and, when `safe`, retries. Pass the signal on:
+   * `api.call((signal) => api.raw.GET('/config', { signal }), { safe: true })`.
+   * The body type comes from the spec through `run`; no type argument needed.
+   */
+  call<T>(
+    run: (signal: AbortSignal) => Promise<RawResult<T>>,
+    options?: CallOptions,
+  ): Promise<ApiResult<T>>;
 }
 
 /** The content types we can read: normal answers and problem+json error answers. */
@@ -91,5 +105,8 @@ export function createApi(config: ApiConfig): Api {
     ...(config.fetch === undefined ? {} : { fetch: config.fetch }),
   });
   raw.use(standardHeaders(config));
-  return { raw };
+  const deps = { random: config.random ?? Math.random, sleep: config.sleep ?? sleep };
+  // A method, not a free function: it uses this client's settings (random, sleep, and in
+  // the next commit the shared re-login), so callers never pass them around.
+  return { raw, call: (run, options = {}) => performCall(run, options, deps) };
 }

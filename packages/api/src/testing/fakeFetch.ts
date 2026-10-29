@@ -103,3 +103,29 @@ export function never(): FakeReply {
 export function networkError(message = 'Network request failed'): FakeReply {
   return () => Promise.reject(new TypeError(message));
 }
+
+/**
+ * An answer that arrives after `ms` (a real or fake timer), unless the request is aborted
+ * first: then it rejects with the abort reason, like never(). For "answered just in time"
+ * and "no timer left behind" tests.
+ */
+export function delay(ms: number, reply: Response): FakeReply {
+  return (request) =>
+    new Promise<Response>((resolve, reject) => {
+      const { signal } = request;
+      const timer = setTimeout(() => {
+        signal.removeEventListener('abort', fail);
+        resolve(reply);
+      }, ms);
+      function fail() {
+        clearTimeout(timer);
+        const reason: unknown = signal.reason;
+        reject(
+          reason instanceof Error
+            ? reason
+            : new DOMException('The operation was aborted.', 'AbortError'),
+        );
+      }
+      signal.addEventListener('abort', fail, { once: true });
+    });
+}
