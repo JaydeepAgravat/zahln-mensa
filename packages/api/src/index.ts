@@ -9,3 +9,12 @@ export {
   type ApiConfig,
   type FetchFn,
 } from './client';
+export {
+  describeFailure,
+  failureFromResponse,
+  failureFromThrown,
+  isReplayed,
+  parseProblem,
+  toProblem,
+  type ApiFailure,
+} from './errors';
