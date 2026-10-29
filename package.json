@@ -6,7 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "turbo run typecheck lint test",
+    "check": "turbo run typecheck lint test generate:check",
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",

@@ -18,6 +18,10 @@
       "dependsOn": ["^build"],
       "outputs": []
     },
+    "generate:check": {
+      "inputs": ["openapi.json", "src/schema.d.ts"],
+      "outputs": []
+    },
     "dev": {
       "cache": false,
       "persistent": true
