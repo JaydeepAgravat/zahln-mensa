@@ -24,7 +24,9 @@ env:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Pinned: `ubuntu-latest` is an alias GitHub moves to newer Ubuntu releases over time
+    # (Ubuntu 26 from 19 Oct 2026). Pinning makes the runner change only when we choose.
+    runs-on: ubuntu-24.04
     # Kill a hung run instead of burning the default 6 hours.
     timeout-minutes: 15
     steps:
