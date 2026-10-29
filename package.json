@@ -10,9 +10,14 @@
     "typecheck": "turbo run typecheck",
     "lint": "turbo run lint",
     "test": "turbo run test",
-    "build": "turbo run build"
+    "build": "turbo run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@mensa/config": "workspace:*",
+    "prettier": "catalog:",
     "turbo": "catalog:"
-  }
+  },
+  "prettier": "@mensa/config/prettier"
 }

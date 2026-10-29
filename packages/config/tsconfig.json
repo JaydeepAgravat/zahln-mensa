@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // This package is plain JavaScript config files; let tsc read them and check them using JSDoc and library types.
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["*.js"]
+}

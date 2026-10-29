@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    // Turns on the whole strict family (null checks, no implicit any, strict function types, ...).
+    "strict": true,
+    // arr[i] and record[key] are typed `T | undefined`, so an empty list or a missing key cannot crash at runtime unchecked.
+    "noUncheckedIndexedAccess": true,
+    // `x?: string` means "absent or string", not "may be set to undefined"; stops `{ note: undefined }` slipping into API bodies.
+    "exactOptionalPropertyTypes": true,
+    // A subclass method that replaces a parent method must say `override`, so a renamed parent method cannot leave a silent orphan.
+    "noImplicitOverride": true,
+    // A non-empty `case` must end in break/return/throw, so one payment state cannot fall into the next by accident.
+    "noFallthroughCasesInSwitch": true,
+    // Imports used only as types must be written `import type`; the compiler and bundlers then drop them without guessing.
+    "verbatimModuleSyntax": true,
+    // Every file must be compilable on its own, because Babel, esbuild and Metro transpile one file at a time.
+    "isolatedModules": true,
+    // Do not type-check .d.ts files inside node_modules: faster, and one library's broken types cannot fail our build.
+    "skipLibCheck": true,
+    "module": "ESNext",
+    // Resolve imports the way Metro and Vite do (package "exports", no file extensions required).
+    "moduleResolution": "Bundler",
+    "target": "ES2022",
+    // Only the language library; apps add "DOM" (web) or RN types themselves, so packages cannot use browser APIs by mistake.
+    "lib": ["ES2023"],
+    // tsc only type-checks; Metro, Vite and Vitest produce the JavaScript.
+    "noEmit": true,
+    "resolveJsonModule": true,
+    // `import './Money'` fails if the file is `money.ts`: works on macOS, breaks on Linux CI otherwise.
+    "forceConsistentCasingInFileNames": true
+  }
+}
