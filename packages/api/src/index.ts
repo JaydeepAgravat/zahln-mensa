@@ -4,6 +4,7 @@ export type * from './types';
 export {
   ACCEPT,
   createApi,
+  shareInFlight,
   standardHeaders,
   type Api,
   type ApiConfig,
@@ -30,6 +31,7 @@ export {
   DEFAULT_TIMEOUT_MS,
   SAFE_ATTEMPTS,
   isRetryable,
+  isSessionExpired,
   type ApiResult,
   type CallOptions,
   type RawResult,

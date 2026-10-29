@@ -20,7 +20,13 @@
 import type { ServerClock } from '@mensa/domain';
 import createClient, { type Client, type Middleware } from 'openapi-fetch';
 import { sleep, type Random, type Sleep } from './backoff';
-import { performCall, type ApiResult, type CallOptions, type RawResult } from './call';
+import {
+  performCall,
+  type ApiResult,
+  type CallDeps,
+  type CallOptions,
+  type RawResult,
+} from './call';
 import type { paths } from './schema';
 
 /** A `fetch` as openapi-fetch calls it: one Request in, one Response out. */
@@ -44,6 +50,13 @@ export interface ApiConfig {
   clock?: Pick<ServerClock, 'observe'>;
   /** Replaces the global fetch; tests pass a fake here. */
   fetch?: FetchFn;
+  /**
+   * Called when a request answers 401 session_expired (the token lives about 5 min).
+   * The app logs in again with the stored credentials, stores the new token so getToken()
+   * returns it, and resolves true; false (or a throw) when it could not. The request is then
+   * sent once more. Calls that expire together share ONE login. Absent: no re-login.
+   */
+  onSessionExpired?: () => Promise<boolean>;
   /** Source of chance for retry jitter. Default Math.random; tests pass a fixed value. */
   random?: Random;
   /** How retries wait. Default a real timer; tests pass one that returns at once. */
@@ -105,8 +118,33 @@ export function createApi(config: ApiConfig): Api {
     ...(config.fetch === undefined ? {} : { fetch: config.fetch }),
   });
   raw.use(standardHeaders(config));
-  const deps = { random: config.random ?? Math.random, sleep: config.sleep ?? sleep };
-  // A method, not a free function: it uses this client's settings (random, sleep, and in
-  // the next commit the shared re-login), so callers never pass them around.
+  const deps: CallDeps = {
+    random: config.random ?? Math.random,
+    sleep: config.sleep ?? sleep,
+    ...(config.onSessionExpired === undefined
+      ? {}
+      : { reLogin: shareInFlight(config.onSessionExpired) }),
+  };
+  // A method, not a free function: it uses this client's settings (random, sleep and the
+  // shared re-login), so callers never pass them around.
   return { raw, call: (run, options = {}) => performCall(run, options, deps) };
+}
+
+/**
+ * Wraps `task` so that callers arriving while it runs get the SAME promise instead of
+ * starting it again. Once it settles, the next caller starts a fresh one.
+ * Example: three polls expire at once → one login, three replays.
+ * A throw counts as false, so a broken login never escapes as an exception.
+ */
+export function shareInFlight(task: () => Promise<boolean>): () => Promise<boolean> {
+  let inFlight: Promise<boolean> | null = null;
+  return () => {
+    inFlight ??= Promise.resolve()
+      .then(task)
+      .catch(() => false)
+      .finally(() => {
+        inFlight = null;
+      });
+    return inFlight;
+  };
 }

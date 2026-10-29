@@ -9,6 +9,9 @@
 //   repeat (`safe: true`): GETs, and POSTs that resend the same Idempotency-Key and whose
 //   caller does not count attempts itself. The pay POST is not retried here: the pay
 //   reducer counts its attempts and decides (PLAN 4.1), so a second counter would hide them.
+// - one silent re-login when the token has expired (401 session_expired), then the same
+//   request once more. Same Idempotency-Key, same body, so repeating it is always safe;
+//   the replay does not use up a retry attempt.
 // - one answer type, ApiResult, for every outcome.
 //
 // Apps call it through `api.call(...)` (see client.ts), not directly.
@@ -54,6 +57,11 @@ export interface CallOptions {
 export interface CallDeps {
   random: Random;
   sleep: Sleep;
+  /**
+   * Logs in again and stores the new token; true when that worked. Shared by all calls of
+   * one client, so several calls that expire together cause one login. Absent: no re-login.
+   */
+  reLogin?: () => Promise<boolean>;
 }
 
 export const DEFAULT_TIMEOUT_MS = 8000;
@@ -72,15 +80,41 @@ export async function performCall<T>(
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const callerSignal = options.signal;
 
-  for (let attempt = 1; ; attempt++) {
+  let attempt = 1;
+  let reLoggedIn = false;
+  for (;;) {
     const result = await attemptOnce(run, timeoutMs, callerSignal);
     if (result.ok) return result;
     const { failure } = result;
-    if (attempt >= attempts || !isRetryable(failure)) return result;
 
+    // Token expired: log in again once, then send the same request again. Not counted as
+    // an attempt. If the login fails we return the ORIGINAL 401: the pay reducer maps
+    // session_expired to "signed out" and keeps the intent for after the next login.
+    if (isSessionExpired(failure) && !reLoggedIn && deps.reLogin !== undefined) {
+      reLoggedIn = true;
+      if (!(await deps.reLogin())) return result;
+      if (isAborted(callerSignal)) return { ok: false, failure: { kind: 'aborted' } };
+      continue;
+    }
+
+    if (attempt >= attempts || !isRetryable(failure)) return result;
     await deps.sleep(backoffMs(attempt, { random: deps.random }), callerSignal);
     if (isAborted(callerSignal)) return { ok: false, failure: { kind: 'aborted' } };
+    attempt += 1;
   }
+}
+
+/**
+ * True for the one 401 that a new login fixes. `unauthorized` (no or bad token) and
+ * `invalid_credentials` (wrong password) are not: logging in again would not help or
+ * would hide a real sign-out.
+ */
+export function isSessionExpired(failure: ApiFailure): boolean {
+  return (
+    failure.kind === 'http' &&
+    failure.problem.status === 401 &&
+    failure.problem.code === 'session_expired'
+  );
 }
 
 /**
