@@ -38,3 +38,16 @@ export {
 } from './call';
 export { toOrderRead, toPaymentDetail, toPaymentRead, toRefundRead } from './mappers';
 export { PAY_TIMEOUT_MS, createOrder, login, payOrder, requestRefund } from './endpoints';
+export {
+  ApiRequestError,
+  configQuery,
+  dailyTotalsQuery,
+  isApiRequestError,
+  mensasQuery,
+  orderQuery,
+  orderReadQuery,
+  paymentQuery,
+  paymentsQuery,
+  queryKeys,
+  type ApiQueryOptions,
+} from './queries';
