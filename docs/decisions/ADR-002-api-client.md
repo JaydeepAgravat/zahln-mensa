@@ -1,0 +1,81 @@
+# ADR-002: API client (openapi-fetch, errors as data, retry rules, fault switch)
+
+- **Status:** Accepted
+- **Date:** 2026-10-29
+
+## Context
+
+All three apps talk to the same ZAHLN API, which is described by an OpenAPI file (`packages/api/openapi.json`). The spec describes a hostile network on purpose: 502, 503 and 504 answers, lost answers after the server already acted, tokens that expire after about 5 minutes, and reads that can be older than what the app already showed. For the pay POST, the difference between "the server said no" and "we got no answer" is the difference between `failed` and `checking`: a lost answer may mean the student's money already moved.
+
+The client therefore has to: type every path, body and header from the spec; tell "the server answered with an error" apart from "no answer"; retry only what is safe to repeat, without hiding attempts from the pay and refund reducers; log in again when the token expires; and let us produce the failures on purpose, because the live server did not produce them during our probes.
+
+## Decision
+
+**Types from the spec, committed.** `openapi-typescript` turns `openapi.json` into `src/schema.d.ts` (`pnpm --filter @mensa/api generate`). The generated file is committed, so CI and the apps type-check without a network or the generator, and a spec change is a readable diff. `generate:check` (in `pnpm check`) regenerates in memory and fails when the committed file differs. Both files are in `.prettierignore` so they stay byte-for-byte as written.
+
+**openapi-fetch** (`client.ts`, `createApi`). It wraps the platform `fetch` (React Native and browsers both have it), checks every call against the generated `paths` type, and returns HTTP errors as values (`{ error, response }`); it only throws when there is no answer. One middleware (`standardHeaders`) sets `X-Candidate-Id`, `X-App-Version`, `Accept` and `Authorization: Bearer` on every request and passes every `Date` header to the domain's `ServerClock`. The token is read through `getToken()` on each request, so a new token is used at once. The Idempotency-Key is not in the middleware: it belongs to one intent, so `endpoints.ts` takes it per call as a required `string`.
+
+**Errors as plain data** (`errors.ts`). Every failure is an `ApiFailure`: `http` (with a parsed `problem`), `network`, `timeout` or `aborted`. `parseProblem` builds a problem even from an empty or HTML proxy body (502 → `connection_dropped`, 503 → `unavailable`, 504 → `timeout`, all retryable). `toProblem` turns any failure into the `{ code, status, retryable }` the domain reducers read, so "our fetch threw" and "the server said 504" reach `payProblemToEvent` the same way. Not an `Error` subclass: reducers and React state hold it, tests compare it with `toEqual`, it can be logged as JSON, and a `switch` over `kind` is exhaustive. The one exception is `ApiRequestError` in `queries.ts`: TanStack Query only sees a failure when `queryFn` rejects, so that Error is an envelope carrying the plain `ApiFailure`.
+
+**Time limits and retries** (`call.ts`, `backoff.ts`). `api.call(run, options)` gives each attempt its own `AbortController` and timer: 8 s by default (`DEFAULT_TIMEOUT_MS`). Timeout versus cancel is decided by our own flags, not by the error name, because React Native's fetch rejects with a generic `AbortError` whatever reason we pass.
+
+- **Retried (`safe: true`, 3 attempts, `SAFE_ATTEMPTS`):** every GET in `queries.ts`, `login`, and `createOrder` (same key, and the till's order screen does not count attempts).
+- **Not retried (1 attempt):** `payOrder` (with a 20 s limit, `PAY_TIMEOUT_MS`) and `requestRefund` (8 s). Both are safe to repeat with the same key, but the pay and refund reducers count attempts themselves (`MAX_SUBMIT_ATTEMPTS = 5` for pay) and wait with the same `backoffMs`; a second retry layer would turn "attempt 5" into 15 requests the state machine never saw.
+- **What is retryable:** `network` and `timeout` failures, and `http` failures whose problem says `retryable: true`. A problem that says `retryable: false` is believed (503 `payments_disabled` is not retried). `aborted` is never retried.
+- **Wait:** full jitter, `backoffMs(attempt)` = random 0 to min(8 s, 500 ms × 2^(attempt − 1)): 0–500 ms, 0–1 s, 0–2 s, 0–4 s, then 0–8 s. With 3 attempts `call` only uses the first two steps; the 8 s cap is reached by the reducers' longer replay sequences. Polling a pending payment uses `pollDelayMs` (about 1 s, 2 s, 4 s, then 5 s, half fixed and half random).
+
+**One shared re-login.** If the app passes `onSessionExpired`, a 401 `session_expired` makes `call` log in again once per call and send the same request again (same key, same body), without using up a retry. `shareInFlight` gives every call that expires while a login is running the same login promise: three polls expiring together cause one login and three replays. If the login fails, the caller gets the original 401, which the pay reducer maps to `blocked: signed_out` and keeps the intent for later.
+
+**Fault switch** (`faults.ts`), a dev-only openapi-fetch middleware on its own entry point, `@mensa/api/faults`, not exported from `@mensa/api`. A dev panel edits a `FaultSettings` object; each fault is `off`, `once` or `always`, and only requests to our `baseUrl` (optionally narrowed by `match`) are touched.
+
+| Fault           | What it does                                                        | Plan failure it demonstrates                                      |
+| --------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `latencyMs`     | waits before sending                                                | slow network: the 10 s / 45 s checking phases and the time limits |
+| `failBefore`    | 503 `unavailable` without sending                                   | "nothing happened, try later": same-key replay with backoff       |
+| `loseAfter`     | sends for real, then hands back 504 `timeout`                       | the lost answer after money moved: `checking`, never `failed`     |
+| `drop`          | never answers until aborted                                         | a dead connection ends as our `timeout`, not an endless spinner   |
+| `staleRead`     | 2xx body with `version − 1`                                         | an old read must not replace a newer one (`mergeNewest`)          |
+| `expireSession` | 401 `session_expired` without sending                               | the shared re-login and replay                                    |
+| `duplicate`     | stored first answer for a repeated key, `Idempotent-Replayed: true` | the replay body is the ORIGINAL answer, so the app polls          |
+
+It is middleware so the code under test is the production code: the same client, the same `call`, the same reducers; only the answers change. We need it because 478 probe requests against the live server saw no 502, 503 or 504 at all.
+
+**Query options without TanStack** (`queries.ts`). One factory per GET (`configQuery`, `mensasQuery`, `orderQuery`, `orderReadQuery`, `paymentQuery`, `paymentsQuery`, `dailyTotalsQuery`) returns a plain object `{ queryKey, queryFn, retry: false }` with keys from `queryKeys`. `useQuery` accepts it by shape, so the package has no `@tanstack/*` dependency. `retry: false` because `call` already retries; two layers would multiply requests.
+
+## Alternatives considered
+
+| Option                            | Why not                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| axios                             | Types nothing from the spec, and throws on every 4xx/5xx, which blurs "the server said no" with "no answer".            |
+| orval (or another code generator) | Generates hooks and clients: much more generated code to read, review and explain, for 10 operations.                   |
+| Hand-rolled `fetch` wrapper       | Paths, query parameters, bodies and headers would be typed by hand, or not at all; the types would drift from the spec. |
+| `Error` subclasses for failures   | Not plain data: `toEqual`, JSON logs and React state handle them badly; `instanceof` breaks across bundles.             |
+| TanStack Query's own `retry`      | Works only for queries, not for the POSTs; a second retry layer with a different delay curve on top of `call`.          |
+
+## Consequences
+
+Good:
+
+- A renamed field or a new required header in the spec is a compile error at the call site after `generate`.
+- No answer is never mistaken for a refusal: `toProblem` maps it to `connection_dropped` / `timeout` / `aborted`, which the pay reducer turns into `checking`.
+- Retries live in one place per call type; the reducers' attempt counts are the real number of POSTs.
+- Every failure path in the plan can be produced on a real device against the real server.
+- The same query keys and fetch rules in all three apps.
+
+Bad, accepted:
+
+- The committed `schema.d.ts` must be regenerated by hand after a spec update; `generate:check` only proves file and spec match.
+- **Second login:** a request already in flight when the shared login finishes, and answering 401 afterwards, starts a second login (`shareInFlight` only shares a login that is still running). Rare; a token comparison could skip it later. Covered by the test "starts a fresh login for an expiry after the shared one has finished".
+- **`once` faults mutate the settings object:** a fault that fires sets its own field back to `'off'` inside the object. A React dev panel that holds this object will not re-render on that change and needs its own trigger (for example a version counter or polling the object).
+- The fault entry point is kept out of release bundles only by the apps importing it inside a dev-only branch; no app exists yet, so this is not proven in a bundle, and no lint rule enforces it (see ADR-001).
+- The query option objects are checked against TanStack's types only where an app calls `useQuery`; the shape was proved once against `@tanstack/react-query` 5.105.0 in a scratch folder.
+
+## How to verify
+
+```sh
+pnpm --filter @mensa/api test             # 151 tests, no network (scripted fake fetch)
+pnpm --filter @mensa/api generate:check   # passes; append a line to src/schema.d.ts and it fails
+pnpm check                                # includes generate:check, as CI and pre-push do
+```
+
+Test files to read: `call.test.ts` (3 attempts, `retryable: false` believed, 8 s and 20 s limits, cancel), `session.test.ts` (one shared login, original 401 on failure), `endpoints.test.ts` (pay and refund not retried), `faults.test.ts` (each fault), `queries.test.ts` (`retry: false` on every factory).
