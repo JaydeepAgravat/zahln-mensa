@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./testing": "./src/testing/fakeFetch.ts"
+    "./testing": "./src/testing/fakeFetch.ts",
+    "./faults": "./src/faults.ts"
   },
   "scripts": {
     "generate": "openapi-typescript openapi.json -o src/schema.d.ts",
