@@ -2,7 +2,14 @@
 
 A pnpm + Turborepo monorepo for the ZAHLN Mensa payment apps: a student app, a till app and a web dashboard.
 
-Work in progress; see `docs/` for plan and journal.
+## Docs
+
+- [`docs/decisions/`](docs/decisions/): architecture decision records (ADRs), one per decision, with the alternatives we rejected.
+- [`docs/journal/`](docs/journal/): a journal per day (what was built, decisions, gaps closed) and `COMMANDS.md`, every command used with its meaning.
+
+## AI usage
+
+Claude (Anthropic) wrote the code and the walk-throughs from my decisions and briefs: Fable 5.1 as the session model, Opus as a background implementer. I review every diff before it is committed, decide every commit, and study a question-and-answer walk-through for each one; I also rebuild each commit by hand in a separate practice repo. Commits carry no AI trailer; this paragraph is the statement.
 
 ## How to run
 
