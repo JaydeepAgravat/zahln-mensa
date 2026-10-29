@@ -223,6 +223,9 @@ importers:
 
   packages/api:
     dependencies:
+      '@mensa/domain':
+        specifier: workspace:*
+        version: link:../domain
       openapi-fetch:
         specifier: 'catalog:'
         version: 0.17.0
@@ -230,9 +233,6 @@ importers:
       '@mensa/config':
         specifier: workspace:*
         version: link:../config
-      '@mensa/domain':
-        specifier: workspace:*
-        version: link:../domain
       eslint:
         specifier: 'catalog:'
         version: 10.13.0(supports-color@10.2.2)

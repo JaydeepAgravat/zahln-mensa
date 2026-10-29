@@ -41,6 +41,18 @@ export type DailyTotals = Schemas['DailyTotals'];
 export type AppConfig = Schemas['AppConfig'];
 /** One page of GET /payments, with the cursor for the next page (null on the last page). */
 export type PaymentPage = Schemas['PaymentPage'];
+/** Body of POST /sessions. */
+export type LoginRequest = Schemas['LoginRequest'];
+/** Body of POST /orders: the items the cashier rang up. */
+export type CreateOrder = Schemas['CreateOrder'];
+/** Body of POST /orders/{orderId}/payments: the amount the payer agreed to. */
+export type CreatePayment = Schemas['CreatePayment'];
+/** Body of POST /payments/{paymentId}/refunds. */
+export type CreateRefund = Schemas['CreateRefund'];
+/** GET /mensas: every mensa with its tills and menu. */
+export type MensaList = Schemas['MensaList'];
+/** The filters GET /payments accepts (all optional). */
+export type PaymentFilters = NonNullable<paths['/payments']['get']['parameters']['query']>;
 
 /** open → paying → paid, or open → expired. */
 export type OrderStatus = Order['status'];
