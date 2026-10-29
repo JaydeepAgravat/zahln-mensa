@@ -41,3 +41,6 @@ yarn-error.log*
 .vscode/
 .idea/
 *.swp
+
+# lefthook: per-developer hook overrides (shared hooks live in lefthook.yml)
+.lefthook-local.yml

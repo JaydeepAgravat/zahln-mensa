@@ -1,0 +1,47 @@
+# Git hooks for this repo, run by lefthook (https://lefthook.dev).
+# `pnpm install` runs the root `prepare` script (`lefthook install`), which writes
+# small shims into .git/hooks/ that call lefthook with the hook name.
+# Per-developer overrides go in .lefthook-local.yml (git-ignored).
+
+# What lefthook prints: its version line, each job's own output, a final summary
+# that names any job that failed, and why a job was skipped (e.g. no matching files).
+output:
+  - meta
+  - execution_out
+  - summary
+  - failure
+  - skips
+
+# Runs on `git commit`, before git writes the commit. Must stay fast.
+pre-commit:
+  # Run the jobs one after another: Prettier first, then ESLint. Both can rewrite the same
+  # file, so running them in parallel could let one overwrite the other's fix.
+  parallel: false
+  jobs:
+    - name: prettier
+      # Only staged files whose name matches this pattern are passed in.
+      glob: '*.{ts,tsx,js,mjs,cjs,json,yml,yaml,md}'
+      # {staged_files} is replaced by the matching staged paths, relative to the repo root.
+      # `pnpm exec` finds the prettier binary in node_modules/.bin.
+      run: pnpm exec prettier --write {staged_files}
+      # Re-stage the files after prettier rewrote them, so the fix lands in this commit.
+      stage_fixed: true
+
+    - name: eslint (@mensa/config)
+      # Run this job inside packages/config, where its eslint.config.js and eslint binary live.
+      # Staged files outside this folder are not passed; paths become relative to it.
+      # Each app or package with its own eslint.config.js gets one job like this one.
+      root: packages/config/
+      glob: '*.{ts,tsx,js,mjs,cjs}'
+      # --fix applies safe automatic fixes; anything left over fails the commit.
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
+# Runs on `git push`, before anything is sent to the remote; a failure cancels the push.
+# Git passes the pushed refs on stdin; a manual `lefthook run pre-push` has none and
+# skips the job ("no matching push files"), so add --force to try it by hand.
+pre-push:
+  jobs:
+    - name: check
+      # Typecheck, lint and test every package through Turborepo; the same command CI runs.
+      run: pnpm check

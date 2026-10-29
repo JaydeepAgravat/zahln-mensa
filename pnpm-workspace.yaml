@@ -2,11 +2,17 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
+# Install scripts of dependencies run only if listed here (pnpm blocks them by default).
+# lefthook: denied; its postinstall only runs `lefthook install`, which our `prepare` script does.
+allowBuilds:
+  lefthook: false
+
 catalog:
   '@eslint/js': 10.0.1
   eslint: 10.13.0
   eslint-config-prettier: 10.1.8
   globals: 17.13.0
+  lefthook: 2.2.2
   prettier: 3.9.10
   turbo: 2.11.10
   typescript: 5.9.3

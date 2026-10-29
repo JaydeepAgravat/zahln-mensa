@@ -12,10 +12,12 @@
     "test": "turbo run test",
     "build": "turbo run build",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@mensa/config": "workspace:*",
+    "lefthook": "catalog:",
     "prettier": "catalog:",
     "turbo": "catalog:"
   },
