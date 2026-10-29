@@ -1,0 +1,58 @@
+# Runs the same checks as `pnpm format:check && pnpm check` on every push and pull request.
+name: CI
+
+on:
+  # Any branch, so feature branches are checked before a PR exists.
+  push:
+  # PRs into this repo; runs against the merge result of the PR and its base.
+  pull_request:
+
+# One run per branch or PR: a newer push cancels the older, now outdated run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: the token may only read the code, never write to the repo.
+permissions:
+  contents: read
+
+env:
+  # Turn off Turborepo's anonymous usage reporting.
+  TURBO_TELEMETRY_DISABLED: 1
+  # Generic opt-out that other tools (and Turbo) also respect.
+  DO_NOT_TRACK: 1
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Kill a hung run instead of burning the default 6 hours.
+    timeout-minutes: 15
+    steps:
+      # Download the repo at the pushed commit (shallow, depth 1, is enough).
+      - uses: actions/checkout@v7
+
+      # Install pnpm; the version comes from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+
+      # Install Node from .node-version and cache the pnpm store between runs.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      # Restore Turborepo's local cache; save a new one under this commit's key.
+      - uses: actions/cache@v6
+        with:
+          path: .turbo
+          key: ${{ runner.os }}-turbo-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-turbo-
+
+      # Install exactly what pnpm-lock.yaml says; fail if it is out of date.
+      - run: pnpm install --frozen-lockfile
+
+      # Fail if any file is not Prettier-formatted (cheap, so it runs first).
+      - run: pnpm format:check
+
+      # Typecheck, lint and test every package through Turborepo.
+      - run: pnpm check

@@ -33,3 +33,14 @@ Every command run while building this repo, with what it does in plain English. 
 | `npx prettier --find-config-path <file>`              | Prints which Prettier config file applies to that file. Used to confirm the root points to `packages/config/prettier.config.js`.                                                                                  |
 | `pnpm format`                                         | Runs `prettier --write .`: rewrites every file that Prettier supports (JS, TS, JSON, YAML, Markdown) into the shared style. `.prettierignore` lists what to skip.                                                 |
 | `pnpm format:check`                                   | Runs `prettier --check .`: changes nothing, only lists files that are not formatted and exits with an error. This is the version CI will run.                                                                     |
+
+## T3: CI on GitHub Actions
+
+| Command                                                                      | What it does                                                                                                                                            |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mkdir -p .github/workflows`                                                 | Creates the folder GitHub looks in for workflow files. Any `.yml` file there becomes a workflow.                                                        |
+| `git ls-remote --tags https://github.com/actions/checkout`                   | Lists the tags of a remote repo without cloning it. Used to see which major versions (`v5`, `v6`, `v7`) of each action exist.                           |
+| `python3 -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml'))"` | Parses the workflow with Python's YAML library; it prints an error with a line number if the YAML is broken. Checks syntax only, not GitHub's schema.   |
+| `pnpm install --frozen-lockfile`                                             | Installs exactly the versions in `pnpm-lock.yaml` and fails instead of updating the lockfile if it does not match `package.json`. This is what CI runs. |
+| `pnpm format:check`                                                          | Same as T2; it now also checks the new workflow YAML.                                                                                                   |
+| `pnpm check`                                                                 | Same as T1/T2; CI runs exactly this command.                                                                                                            |
