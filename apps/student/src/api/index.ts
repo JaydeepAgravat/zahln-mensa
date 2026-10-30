@@ -2,6 +2,7 @@
 // Screens import `api` for calls, `sessionStore` / useSession() for who is signed in, and
 // `serverClock` for countdowns (an order's expiresAt is judged by server time, not the phone's).
 import { createServerClock } from '@mensa/domain';
+import { fetch as expoFetch } from 'expo/fetch';
 import { config } from '@/config';
 import { installDevFaults } from '@/devtools/faults';
 import { secureStoreCredentials } from '@/session/secureStoreCredentials';
@@ -17,6 +18,10 @@ export const { api, sessionStore } = createAppApi(
     candidateId: config.candidateId,
     appVersion: config.appVersion,
     clock: serverClock,
+    // Expo's own fetch (the src copy), not globalThis.fetch: the bundle holds two copies of
+    // Expo's fetch (build/ behind the global, src/ behind expo/fetch), and Rozenite's Network
+    // Activity panel instruments the src copy, so only requests through it are recorded.
+    fetch: (request) => expoFetch(request),
   },
   secureStoreCredentials,
   // Signing out forgets this user's payments on the phone (see historyCache.ts).
