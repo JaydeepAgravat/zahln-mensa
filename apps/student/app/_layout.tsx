@@ -1,8 +1,9 @@
 // The root layout: Expo Router renders it around every screen. It holds the app-wide providers
 // and the navigator; screens are the other files in app/.
-// First import: creates the i18next instance (device language) before any screen renders.
+// First import: creates the i18next instance (device language) before any screen renders;
+// applySavedLanguage switches to the saved choice once the storage is open.
 // No <I18nextProvider> needed: createI18n registers the instance with react-i18next.
-import '@/i18n';
+import { applySavedLanguage } from '@/i18n';
 import { useTranslation } from '@mensa/i18n';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRootNavigationState, useRouter } from 'expo-router';
@@ -53,7 +54,11 @@ function useStorageReady(): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     // prepareStorage never rejects (it falls back to memory), so `then` always runs.
-    void prepareStorage().then(() => setReady(true));
+    // The saved language is applied before `ready`, so no screen renders in the wrong one.
+    void prepareStorage().then(() => {
+      applySavedLanguage();
+      setReady(true);
+    });
   }, []);
   return ready;
 }

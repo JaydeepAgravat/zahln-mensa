@@ -3,6 +3,8 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { languages, useTranslation, type Language } from '@mensa/i18n';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { keyValueStorage } from '@/storage/appStorage';
+import { saveLanguage } from '@/storage/language';
 import { useTheme } from '@/theme';
 
 export function LanguageSwitch() {
@@ -11,8 +13,10 @@ export function LanguageSwitch() {
   const { colors, spacing, type } = useTheme();
 
   function choose(language: Language) {
-    // Every useTranslation() in the app re-renders with the new texts. Not saved yet (F6).
+    // Every useTranslation() in the app re-renders with the new texts. Saved, so the next
+    // start uses it too (applied in app/_layout.tsx once the storage is open).
     void i18n.changeLanguage(language);
+    saveLanguage(keyValueStorage(), language);
   }
 
   return (
