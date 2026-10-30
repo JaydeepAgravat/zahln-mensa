@@ -78,6 +78,9 @@ const config: ExpoConfig = {
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://dev.zahln.de',
     candidateId: 'c_d5dd98b5da',
+    // Links this app to the EAS project under the jaydeepagravat account (created by `eas init`).
+    // EAS Build and the dashboard at expo.dev find the project by this id; it is not a secret.
+    eas: { projectId: '8c1def41-2db7-407e-ba72-b36c19c774a9' },
   },
   experiments: {
     // Expo Router generates types for every route, so <Link href="/histroy"> fails to compile.
