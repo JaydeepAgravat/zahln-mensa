@@ -115,7 +115,7 @@ function useForgetDataOnSignOut(signedOut: boolean): void {
 
 // A separate component because useTheme() must run inside <ThemeProvider>.
 function ThemedStack({ storageReady }: { storageReady: boolean }) {
-  const { colors } = useTheme();
+  const { colors, type } = useTheme();
   const session = useSession();
   useResumeUnfinishedPayment(session.status === 'signedIn' ? session.username : null, storageReady);
   useForgetDataOnSignOut(session.status === 'signedOut');
@@ -139,6 +139,18 @@ function ThemedStack({ storageReady }: { storageReady: boolean }) {
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.primary,
         headerTitleStyle: { color: colors.onSurface },
+        // Our own title view, only to mark it as a heading: Android's native header title is a
+        // plain text to TalkBack (tried: "Scan to pay", no "heading"), so a screen-reader user
+        // could not jump to it with heading navigation. Same words, same place, same colour.
+        headerTitle: ({ children }) => (
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            style={[type.titleLarge, { color: colors.onSurface }]}
+          >
+            {children}
+          </Text>
+        ),
         headerShadowVisible: false,
         // iOS would label the back button with the previous route's name ("index"); the
         // chevron alone is clear, and VoiceOver still reads it as "Back".

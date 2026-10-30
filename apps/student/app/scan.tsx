@@ -33,6 +33,9 @@ import { useTheme } from '@/theme';
 // code many times a second; the notice is shown once and not re-rendered for every frame.
 const WRONG_CODE_NOTICE_MS = 2500;
 
+// Ties the typed-code field to its visible label for screen readers (see TypedCode).
+const TYPED_LABEL_ID = 'typedCodeLabel';
+
 export default function Scan() {
   const { t } = useTranslation();
   const { spacing } = useTheme();
@@ -261,7 +264,10 @@ function TypedCode({ onOrder }: { onOrder: (orderId: string) => void }) {
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <Text style={[type.titleMedium, { color: colors.onSurface }]}>{t('scan.typed.label')}</Text>
+      {/* nativeID: the field below points at this text as its label (Android). */}
+      <Text nativeID={TYPED_LABEL_ID} style={[type.titleMedium, { color: colors.onSurface }]}>
+        {t('scan.typed.label')}
+      </Text>
       <TextInput
         value={text}
         onChangeText={(value) => {
@@ -270,9 +276,12 @@ function TypedCode({ onOrder }: { onOrder: (orderId: string) => void }) {
           setInvalid(false);
         }}
         onSubmitEditing={submit}
-        // The visible label above is a separate Text; this gives the field the same name for
-        // TalkBack and VoiceOver.
+        // The visible label above is a separate Text; this gives the field the same name.
+        // VoiceOver reads accessibilityLabel. TalkBack does not (on an edit box it reads the
+        // placeholder, "ord_…", tried), so on Android the field names its label by id
+        // (Android's labelFor).
         accessibilityLabel={t('scan.typed.label')}
+        accessibilityLabelledBy={TYPED_LABEL_ID}
         placeholder={t('scan.typed.placeholder')}
         placeholderTextColor={colors.onSurfaceVariant}
         // Codes are lower-case ids: no capital first letter, no autocorrect turning "ord" into

@@ -6,6 +6,7 @@ import { moneyLocaleFor, useTranslation, type Language } from '@mensa/i18n';
 import { paymentStatus } from '@mensa/tokens';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { rowAccessibilityLabel } from '@/a11y/labels';
 import { StatusChip } from '@/components/StatusChip';
 import { formatDateTime } from '@/format/dateTime';
 import { useTheme } from '@/theme';
@@ -56,14 +57,10 @@ export const PaymentRow = memo(function PaymentRow({
   return (
     <Pressable
       // One element for screen readers: "Confirmed, €8.20, Mensa am Campus, 30 Oct 2026, 09:36,
-      // button" instead of four separate stops per payment.
+      // button, Opens the payment" instead of four separate stops per payment.
+      accessible
       accessibilityRole="button"
-      accessibilityLabel={t('history.row', {
-        status: t(status.labelKey),
-        amount,
-        mensa: row.mensa.name,
-        date,
-      })}
+      accessibilityLabel={rowAccessibilityLabel(row, t, language)}
       accessibilityHint={t('history.rowHint')}
       onPress={() => onPress(row.id)}
       style={({ pressed }) => [

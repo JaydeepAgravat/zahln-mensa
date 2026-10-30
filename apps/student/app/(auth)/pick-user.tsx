@@ -55,15 +55,18 @@ export default function PickUser() {
           <Button
             key={user}
             label={t(`role.${user}`)}
-            // Disabled while any sign-in runs, so two taps cannot start two logins.
+            // Disabled while any sign-in runs, so two taps cannot start two logins; the one
+            // signing in is also "busy" for screen readers.
             disabled={busy !== null}
+            busy={busy === user}
             onPress={() => void signIn(user)}
           />
         ))}
       </View>
 
       {busy !== null && (
-        <View style={[styles.row, { gap: spacing.sm }]}>
+        // Read out when it appears: after the double tap, the focus is still on the button.
+        <View accessibilityLiveRegion="polite" style={[styles.row, { gap: spacing.sm }]}>
           <ActivityIndicator color={colors.primary} />
           <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
             {t('pickUser.signingIn')}

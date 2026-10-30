@@ -26,17 +26,15 @@ import {
   type ComponentRef,
   type ReactNode,
 } from 'react';
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  Alert,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  countdownAccessibilityLabel,
+  itemAccessibilityLabel,
+  priceAccessibilityLabel,
+} from '@/a11y/labels';
+import { useAnnounceOnIos } from '@/a11y/useAnnounce';
+import { useFocusOnChange } from '@/a11y/useFocusOnChange';
 import { api } from '@/api';
 import { Button } from '@/components/Button';
 import { Chip, StatusChip, type KnownStatus } from '@/components/StatusChip';
@@ -61,7 +59,7 @@ export default function Pay() {
     <SafeAreaView edges={['bottom']} style={styles.screen}>
       <Stack.Screen options={{ title: t('pay.title') }} />
       {orderId === null ? (
-        <Message icon="link-off" title={t('pay.invalid')}>
+        <Message icon="link-off" title={t('pay.invalid')} focusTitle>
           <ScanAgainButton variant="filled" />
         </Message>
       ) : (
@@ -121,13 +119,23 @@ function PayFlow({ orderId }: { orderId: string }) {
       );
     case 'notFound':
       return (
-        <Message icon="search-off" title={t('pay.notFound')} hint={t('pay.notFoundHint')}>
+        <Message
+          icon="search-off"
+          title={t('pay.notFound')}
+          hint={t('pay.notFoundHint')}
+          focusTitle
+        >
           <ScanAgainButton variant="filled" />
         </Message>
       );
     case 'loadFailed':
       return (
-        <Message icon="cloud-off" title={t('pay.loadFailed')} hint={t('pay.loadFailedHint')}>
+        <Message
+          icon="cloud-off"
+          title={t('pay.loadFailed')}
+          hint={t('pay.loadFailedHint')}
+          focusTitle
+        >
           <Button
             label={t('common.retry')}
             disabled={pay.isFetching}
@@ -138,7 +146,7 @@ function PayFlow({ orderId }: { orderId: string }) {
       );
     case 'cannotPay':
       return (
-        <Message icon="block" title={t('pay.cannotPay')} hint={t('pay.cannotPayHint')}>
+        <Message icon="block" title={t('pay.cannotPay')} hint={t('pay.cannotPayHint')} focusTitle>
           <ScanAgainButton variant="outlined" />
         </Message>
       );
@@ -164,13 +172,23 @@ function PayFlow({ orderId }: { orderId: string }) {
     case 'orderBusy':
       // usePayIntent polls the order every 2 s here; the reducer leaves this state by itself.
       return (
-        <Message status={orderStatus.paying} title={t('pay.busy')} hint={t('pay.busyHint')}>
+        <Message
+          status={orderStatus.paying}
+          title={t('pay.busy')}
+          hint={t('pay.busyHint')}
+          focusTitle
+        >
           <ActivityIndicator size="large" color={colors.primary} />
         </Message>
       );
     case 'expired':
       return (
-        <Message status={orderStatus.expired} title={t('pay.expired')} hint={t('pay.expiredHint')}>
+        <Message
+          status={orderStatus.expired}
+          title={t('pay.expired')}
+          hint={t('pay.expiredHint')}
+          focusTitle
+        >
           <ScanAgainButton variant="filled" />
         </Message>
       );
@@ -189,11 +207,18 @@ function PayFlow({ orderId }: { orderId: string }) {
       );
     case 'sending':
       // The attempt number only from the second try: "Sending … (1/5)" would worry for nothing.
+      // `live`: "Sending" and each new attempt are spoken once; screen readers read "(2/5)" as
+      // "2 slash 5", so they get "attempt 2 of 5" instead.
       return (
         <Message
           title={t('pay.sending')}
+          live
           {...(screen.attempt > 1 && {
             hint: t('pay.retrying', { attempt: screen.attempt, max: MAX_SUBMIT_ATTEMPTS }),
+            hintAccessibilityLabel: t('pay.retryingA11y', {
+              attempt: screen.attempt,
+              max: MAX_SUBMIT_ATTEMPTS,
+            }),
           })}
         >
           <ActivityIndicator size="large" color={colors.primary} />
@@ -280,10 +305,11 @@ interface CheckingProps {
  * The outcome is not known yet (PLAN 4.1 "Checking phases"). Yellow "Pending", never green or
  * red, in all three phases; only what we say changes with time:
  * - 0–10 s: "Checking your payment…" (the server usually decides in a few seconds);
- * - 10–45 s: "Taking longer than usual" + a hint, announced once to screen readers;
+ * - 10–45 s: "Taking longer than usual" + a hint;
  * - from 45 s: "Still being checked" + "Continue in History" / "Keep waiting".
  * Polling never stops in any phase (usePayIntent); these words only keep the student from
- * staring at a spinner without knowing whether to stay.
+ * staring at a spinner without knowing whether to stay. Screen readers hear each phase once
+ * (Message's `live`), never the once-a-second re-render.
  */
 function Checking({ checking, amount, onContinueInHistory }: CheckingProps) {
   const { t } = useTranslation();
@@ -293,22 +319,8 @@ function Checking({ checking, amount, onContinueInHistory }: CheckingProps) {
   const { phase, offerChoice } = checkingView(checking, nowMs, keptWaitingAt);
   const hint = phase === 'checking' ? t('pay.checkingAmount', { amount }) : t('checking.hint');
 
-  // Said once per phase change, not every second. Android reads the hint's live region by
-  // itself when its text changes; iOS has no live regions, so there we announce it.
-  const announcement = phase === 'checking' ? '' : `${t(`status.checking.${phase}`)}. ${hint}`;
-  useEffect(() => {
-    if (Platform.OS === 'ios' && announcement !== '') {
-      AccessibilityInfo.announceForAccessibility(announcement);
-    }
-  }, [announcement]);
-
   return (
-    <Message
-      status={paymentStatus.pending}
-      title={t(`status.checking.${phase}`)}
-      hint={hint}
-      hintLiveRegion
-    >
+    <Message status={paymentStatus.pending} title={t(`status.checking.${phase}`)} hint={hint} live>
       {offerChoice ? (
         <View style={{ gap: spacing.md }}>
           <Button label={t('checking.continueInHistory')} onPress={onContinueInHistory} />
@@ -383,14 +395,10 @@ function Review({
 
   // Spoken only when the phase changes (60 s, 9 s, 0), never every second: a screen reader
   // reading "4:58, 4:57 …" would never stop talking and the student could not use anything
-  // else on the screen. Android reads the live region below by itself when its text changes;
-  // iOS has no live regions, so there we announce it explicitly.
+  // else on the screen. So the countdown chip is NOT a live region; this line is. Android reads
+  // the live region below by itself when its text changes; on iOS the hook announces it.
   const phaseMessage = phase === 'running' ? '' : t(`pay.phase.${phase}`);
-  useEffect(() => {
-    if (Platform.OS === 'ios' && phaseMessage !== '') {
-      AccessibilityInfo.announceForAccessibility(phaseMessage);
-    }
-  }, [phaseMessage]);
+  useAnnounceOnIos(phaseMessage);
 
   const groupName = order.priceGroup ? t(`role.${order.priceGroup}`) : '';
   const time = formatCountdown(seconds);
@@ -410,7 +418,7 @@ function Review({
               tone={phase === 'running' ? 'progress' : phase === 'lastMinute' ? 'warning' : 'error'}
               icon="timer"
               label={t('pay.timeLeft', { time })}
-              accessibilityLabel={t('pay.timeLeftA11y', { time })}
+              accessibilityLabel={countdownAccessibilityLabel(seconds, t)}
             />
           )}
         </View>
@@ -420,7 +428,12 @@ function Review({
             {t('pay.items')}
           </Text>
           {order.items.map((item) => (
-            <Text key={item.itemId} style={[type.bodyLarge, { color: colors.onSurface }]}>
+            <Text
+              key={item.itemId}
+              // "2 times Vegetarian dish of the day", not "2 multiplication sign …".
+              accessibilityLabel={itemAccessibilityLabel(item.quantity, item.name[language], t)}
+              style={[type.bodyLarge, { color: colors.onSurface }]}
+            >
               {t('pay.item', { quantity: item.quantity, name: item.name[language] })}
             </Text>
           ))}
@@ -428,7 +441,12 @@ function Review({
 
         <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />
 
-        <View style={{ gap: spacing.xs }}>
+        <View
+          // One stop: "Your price, Student, €8.20" instead of a caption and a bare number.
+          accessible
+          accessibilityLabel={priceAccessibilityLabel(amount, groupName, t)}
+          style={{ gap: spacing.xs }}
+        >
           <Text style={[type.titleMedium, { color: colors.onSurfaceVariant }]}>
             {t('pay.yourPrice', { group: groupName })}
           </Text>
@@ -455,9 +473,13 @@ function Review({
           // PAY_TAPPED moves the reducer to `authenticating`, where usePayIntent opens the
           // device prompt. Disabled after the tap (a double tap does nothing twice) and for the
           // moment GET /config takes (we do not yet know whether paying is allowed).
+          // The hint only when the system prompt will appear (not for our own confirm button).
+          // busy after the tap: the reader says so while the prompt is opening.
           <Button
             label={t('pay.pay', { amount })}
             disabled={payTapped || payButton === 'waitingForConfig'}
+            busy={payTapped}
+            {...(!needsInAppConfirm && { hint: t('pay.payHint') })}
             onPress={onPay}
           />
         )}
@@ -538,13 +560,19 @@ interface MessageProps {
   icon?: IconName;
   /** Buttons or a spinner below the text. */
   children?: ReactNode;
+  /** What a screen reader says for the hint, when the visible text reads badly ("2/5"). */
+  hintAccessibilityLabel?: string;
   /**
-   * Moves the screen reader to the title when the message appears (the results). A blind
-   * student then hears "Paid" at once instead of having to search the screen for it.
+   * Moves the screen reader to the title (with its hint) when the message appears or its title
+   * changes: the results. A blind student then hears "Paid, €8.20 …" at once instead of
+   * searching the screen for it.
    */
   focusTitle?: boolean;
-  /** Android reads the hint again whenever its text changes (the checking phases). */
-  hintLiveRegion?: boolean;
+  /**
+   * A progress message (sending, checking): title and hint are spoken once whenever they
+   * change, without moving the focus. Android: a polite live region; iOS: an announcement.
+   */
+  live?: boolean;
 }
 
 /** A centred message: chip or icon, title, hint, actions. Every non-review state uses it. */
@@ -554,16 +582,19 @@ function Message({
   status,
   icon,
   children,
+  hintAccessibilityLabel,
   focusTitle = false,
-  hintLiveRegion = false,
+  live = false,
 }: MessageProps) {
   const { colors, spacing, type } = useTheme();
-  const titleRef = useRef<ComponentRef<typeof Text>>(null);
-  useEffect(() => {
-    if (focusTitle && titleRef.current !== null) {
-      AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus');
-    }
-  }, [focusTitle]);
+  // Title and hint are one element for results (focused) and progress (live), see below.
+  const grouped = live || focusTitle;
+  const summaryRef = useRef<ComponentRef<typeof View>>(null);
+  // Keyed by the title: the same Message stays mounted from "Sending" to "Paid" (React reuses
+  // it), so a change of title, not a mount, is what must move the focus.
+  useFocusOnChange(summaryRef, focusTitle ? title : null);
+  const spokenHint = hintAccessibilityLabel ?? hint;
+  useAnnounceOnIos(live ? [title, spokenHint].filter(Boolean).join('. ') : '');
   return (
     <View style={[styles.message, { padding: spacing.lg, gap: spacing.lg }]}>
       {status !== undefined && <StatusChip status={status} />}
@@ -577,21 +608,33 @@ function Message({
           importantForAccessibility="no-hide-descendants"
         />
       )}
-      <Text
-        ref={titleRef}
-        accessibilityRole="header"
-        style={[type.titleLarge, { color: colors.onSurface }]}
+      {/* `grouped`: title and hint are ONE accessible element, read as one sentence ("Paid,
+          €8.20 · You can show this screen at the till"; "Taking longer than usual, Keep this
+          screen open …") with the heading role, so heading navigation still finds it.
+          When `live` it is also a polite live region: TalkBack reads it when it appears and
+          whenever its text changes, e.g. "Still being checked" after "Taking longer" with the
+          same hint. It must be an element of its own for that: a plain wrapper View is
+          flattened away by the renderer, and TalkBack then said nothing (tried).
+          Not the buttons or the spinner below: those are not news. */}
+      <View
+        ref={summaryRef}
+        accessible={grouped}
+        accessibilityRole={grouped ? 'header' : 'none'}
+        accessibilityLiveRegion={live ? 'polite' : 'none'}
+        style={{ gap: spacing.lg }}
       >
-        {title}
-      </Text>
-      {hint !== undefined && (
-        <Text
-          accessibilityLiveRegion={hintLiveRegion ? 'polite' : 'none'}
-          style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}
-        >
-          {hint}
+        <Text accessibilityRole="header" style={[type.titleLarge, { color: colors.onSurface }]}>
+          {title}
         </Text>
-      )}
+        {hint !== undefined && (
+          <Text
+            accessibilityLabel={hintAccessibilityLabel}
+            style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}
+          >
+            {hint}
+          </Text>
+        )}
+      </View>
       {children}
     </View>
   );

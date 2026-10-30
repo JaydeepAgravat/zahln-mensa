@@ -14,6 +14,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { itemAccessibilityLabel } from '@/a11y/labels';
 import { api } from '@/api';
 import { Button } from '@/components/Button';
 import { StateMessage } from '@/components/StateMessage';
@@ -142,7 +143,12 @@ function DetailView({ detail, language }: { detail: PaymentDetail; language: Lan
 
       <Section title={t('pay.items')}>
         {detail.items.map((item) => (
-          <Text key={item.itemId} style={[type.bodyLarge, { color: colors.onSurface }]}>
+          <Text
+            key={item.itemId}
+            // "2 times …", as on the pay screen.
+            accessibilityLabel={itemAccessibilityLabel(item.quantity, item.name[language], t)}
+            style={[type.bodyLarge, { color: colors.onSurface }]}
+          >
             {t('pay.item', { quantity: item.quantity, name: item.name[language] })}
           </Text>
         ))}

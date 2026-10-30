@@ -35,7 +35,7 @@ interface ChipProps {
   tone: StatusTone;
   icon: IconName;
   label: string;
-  /** What a screen reader says, when the visible label alone is unclear (e.g. "4:59"). */
+  /** What a screen reader says, when the visible label alone is unclear or too busy ("4:59"). */
   accessibilityLabel?: string;
 }
 
@@ -47,7 +47,9 @@ export function Chip({ tone, icon, label, accessibilityLabel }: ChipProps) {
   return (
     <View
       // One element for screen readers ("Expired"), not an icon and a text read separately.
+      // Role "text": it is information, not a control (nothing happens on a double tap).
       accessible
+      accessibilityRole="text"
       accessibilityLabel={accessibilityLabel ?? label}
       style={[
         styles.chip,
@@ -58,8 +60,25 @@ export function Chip({ tone, icon, label, accessibilityLabel }: ChipProps) {
         },
       ]}
     >
-      <MaterialIcons name={icon} size={18} color={foreground} />
-      <Text style={[type.labelLarge, { color: foreground }]}>{label}</Text>
+      {/* Decorative: the word next to it says the same. */}
+      <MaterialIcons
+        name={icon}
+        size={18}
+        color={foreground}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
+      {/* Hidden: the chip's own label above is what is read. Without this, TalkBack also read
+          the countdown's visible text ("4:56 left") every second while the chip had focus.
+          flexShrink: with large text a long word wraps inside the chip instead of running past
+          the edge of the screen. */}
+      <Text
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        style={[type.labelLarge, styles.label, { color: foreground }]}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -79,4 +98,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
   },
+  label: { flexShrink: 1 },
 });

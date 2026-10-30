@@ -60,7 +60,7 @@
     "refreshFailed": "Aktualisieren hat nicht geklappt. Du siehst deine Zahlungen vom {{time}}.",
     "loadingMore": "Weitere Zahlungen werden geladen",
     "row": "{{status}}, {{amount}}, {{mensa}}, {{date}}",
-    "rowHint": "Öffnet die Details"
+    "rowHint": "Öffnet die Zahlung"
   },
   "detail": {
     "title": "Zahlung",
@@ -138,15 +138,22 @@
     "place": "{{mensa}} · {{till}}",
     "items": "Deine Bestellung",
     "item": "{{quantity}} × {{name}}",
+    "itemA11y_one": "{{count}} {{name}}",
+    "itemA11y_other": "{{count}}-mal {{name}}",
     "yourPrice": "Dein Preis ({{group}})",
+    "priceA11y": "Dein Preis, {{group}}, {{amount}}",
+    "priceA11yNoGroup": "Dein Preis, {{amount}}",
     "timeLeft": "noch {{time}}",
-    "timeLeftA11y": "Zeit zum Bezahlen: noch {{time}}",
+    "timeLeftA11y_one": "Zeit zum Bezahlen: noch etwa {{count}} Minute",
+    "timeLeftA11y_other": "Zeit zum Bezahlen: noch etwa {{count}} Minuten",
+    "timeLeftLastMinuteA11y": "Zeit zum Bezahlen: weniger als eine Minute",
     "phase": {
       "lastMinute": "Weniger als eine Minute zum Bezahlen.",
       "tooLate": "Zu wenig Zeit zum Bezahlen. Bitte an der Kasse um einen neuen QR-Code.",
       "over": "Die Bestellung ist abgelaufen. Bitte an der Kasse um einen neuen QR-Code."
     },
     "pay": "{{amount}} bezahlen",
+    "payHint": "Fragt nach deinem Fingerabdruck, deinem Gesicht oder der PIN deines Handys.",
     "paused": "Zahlungen sind gerade pausiert",
     "pausedHint": "Dir wurde nichts abgebucht. Versuch es in ein paar Minuten noch mal.",
     "confirm": {
@@ -157,6 +164,7 @@
     },
     "sending": "Deine Zahlung wird gesendet …",
     "retrying": "Neuer Versuch ({{attempt}}/{{max}})",
+    "retryingA11y": "Neuer Versuch, {{attempt}} von {{max}}",
     "checkingAmount": "Betrag: {{amount}}",
     "paid": "Bezahlt",
     "paidHint": "{{amount}} · Du kannst diesen Bildschirm an der Kasse zeigen.",

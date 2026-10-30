@@ -60,7 +60,7 @@
     "refreshFailed": "Couldn't refresh. Showing your payments from {{time}}.",
     "loadingMore": "Loading more payments",
     "row": "{{status}}, {{amount}}, {{mensa}}, {{date}}",
-    "rowHint": "Opens the details"
+    "rowHint": "Opens the payment"
   },
   "detail": {
     "title": "Payment",
@@ -138,15 +138,22 @@
     "place": "{{mensa}} · {{till}}",
     "items": "Your order",
     "item": "{{quantity}} × {{name}}",
+    "itemA11y_one": "{{count}} {{name}}",
+    "itemA11y_other": "{{count}} times {{name}}",
     "yourPrice": "Your price ({{group}})",
+    "priceA11y": "Your price, {{group}}, {{amount}}",
+    "priceA11yNoGroup": "Your price, {{amount}}",
     "timeLeft": "{{time}} left",
-    "timeLeftA11y": "Time left to pay: {{time}}",
+    "timeLeftA11y_one": "Time left to pay: about {{count}} minute",
+    "timeLeftA11y_other": "Time left to pay: about {{count}} minutes",
+    "timeLeftLastMinuteA11y": "Time left to pay: less than a minute",
     "phase": {
       "lastMinute": "Less than a minute left to pay.",
       "tooLate": "Too little time left to pay. Ask the cashier for a new QR code.",
       "over": "The order has expired. Ask the cashier for a new QR code."
     },
     "pay": "Pay {{amount}}",
+    "payHint": "Asks for your fingerprint, face or phone PIN.",
     "paused": "Payments are paused right now",
     "pausedHint": "Nothing was charged. Try again in a few minutes.",
     "confirm": {
@@ -157,6 +164,7 @@
     },
     "sending": "Sending your payment…",
     "retrying": "Trying again ({{attempt}}/{{max}})",
+    "retryingA11y": "Trying again, attempt {{attempt}} of {{max}}",
     "checkingAmount": "Amount: {{amount}}",
     "paid": "Paid",
     "paidHint": "{{amount}} · You can show this screen at the till.",
