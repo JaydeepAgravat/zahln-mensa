@@ -1,0 +1,12 @@
+{
+  "extends": "@mensa/config/tsconfig.base.json",
+  "compilerOptions": {
+    // Load no global type packages (no @types/node): tokens are plain data that runs in
+    // React Native and in the browser, so Node APIs must not be reachable from src/.
+    "types": [],
+    // Let tsc (and ESLint's type-aware rules) read eslint.config.js too.
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["src", "eslint.config.js"]
+}

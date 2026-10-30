@@ -1,0 +1,11 @@
+{
+  // The generator runs in Node (it reads and writes files), so unlike src/ it gets Node's types.
+  // A separate project keeps `process` and `fs` out of the token source files.
+  "extends": "@mensa/config/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["*.mjs"]
+}

@@ -19,7 +19,13 @@
       "outputs": []
     },
     "generate:check": {
-      "inputs": ["openapi.json", "src/schema.d.ts"],
+      "inputs": [
+        "openapi.json",
+        "src/schema.d.ts",
+        "scripts/generate.mjs",
+        "src/m3.ts",
+        "src/m3.css"
+      ],
       "outputs": []
     },
     "dev": {
