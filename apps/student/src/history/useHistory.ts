@@ -5,7 +5,8 @@
 // - Version merge: every new read goes through mergePages (higher version wins per payment),
 //   wired in as `structuralSharing`, the hook TanStack calls with (old data, new data)
 //   whenever it stores a read.
-// - Polling: while a loaded row is pending, read again after 5 s, 10 s, then every 15 s.
+// - No polling here: refetching an infinite query reads EVERY loaded page again. A payment
+//   still being checked is read on its own (useFreshPendingPolls) and written into this list.
 // - Cache: page 1 is saved in MMKV after every successful read and shown at once on the next
 //   open (initialData), while the fresh read runs.
 import { paymentsQuery, queryKeys } from '@mensa/api';
@@ -13,14 +14,7 @@ import { replaceEqualDeep, useInfiniteQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@/api';
 import { historyCache } from '@/storage/appStorage';
-import {
-  flattenPages,
-  historyPollMs,
-  mergePages,
-  toHistoryPage,
-  type HistoryPage,
-  type HistoryPages,
-} from './pages';
+import { mergePages, toHistoryPage, type HistoryPage, type HistoryPages } from './pages';
 
 /**
  * 20 payments per page (the server's default is 50, its maximum 200). About two screens on a
@@ -61,18 +55,11 @@ export function useHistory(username: string) {
     // query. For THIS query they can only be its own data (HistoryPages, or undefined before
     // the first read), so the cast says nothing new. replaceEqualDeep is TanStack's default
     // sharing: rows that did not change keep their old object, so the memoised rows do not
-    // re-render after every poll.
+    // re-render after a refresh that changed nothing.
     structuralSharing: (oldData, newData) =>
       replaceEqualDeep(
         oldData,
         mergePages(oldData as HistoryPages | undefined, newData as HistoryPages),
-      ),
-    // TanStack calls this after every read with the query itself. Reads so far = successful
-    // + failed ones; minus 1, so the count is 0 right after the first read.
-    refetchInterval: (query) =>
-      historyPollMs(
-        flattenPages(query.state.data?.pages ?? []),
-        query.state.dataUpdateCount + query.state.errorUpdateCount - 1,
       ),
   });
 }

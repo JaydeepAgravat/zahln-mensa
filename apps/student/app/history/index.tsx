@@ -1,7 +1,9 @@
 // "/history": the student's payments, newest first, page by page. Only reachable when signed in
-// (the guard in app/_layout.tsx). A payment still being checked shows as a yellow "Pending" row
-// and keeps the list polling (useHistory) until the server decides; a banner on top says how
-// many are still being checked and leads back to the unfinished payment, if the phone has one.
+// (the guard in app/_layout.tsx). A payment still being checked shows as a yellow "Pending" row.
+// A fresh one (made minutes ago, not flagged by the server) is read again on its own until the
+// server decides (useFreshPendingPolls); an old one is not, since only the finance team can
+// move it. A banner on top says which case it is, and leads back to the unfinished payment,
+// if the phone has one (src/history/banner.ts).
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { pickLanguage, useTranslation } from '@mensa/i18n';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
@@ -22,8 +24,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/Button';
 import { StateMessage } from '@/components/StateMessage';
 import { formatDateTime } from '@/format/dateTime';
-import { flattenPages, stillCheckingCount, type HistoryRow } from '@/history/pages';
+import { serverClock } from '@/api';
+import { bannerFor, unfinishedIntent, type Banner } from '@/history/banner';
+import { flattenPages, type HistoryRow } from '@/history/pages';
 import { PaymentRow, rowHeight } from '@/history/PaymentRow';
+import { polledIds, splitPending } from '@/history/pending';
+import { useFreshPendingPolls } from '@/history/useFreshPendingPolls';
 import { useHistory } from '@/history/useHistory';
 import { resumeTarget } from '@/pay/resume';
 import { buildPayHref } from '@/scan/orderCode';
@@ -53,7 +59,12 @@ function HistoryList({ username }: { username: string }) {
   const { data, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = history;
   // Recomputed only when the data changes (a read), not on every render.
   const rows = useMemo(() => flattenPages(data?.pages ?? []), [data]);
-  const intent = useSavedIntent(username);
+  const intent = unfinishedIntent(rows, useSavedIntent(username));
+  // Server time, so a phone clock that is days off cannot make every row "old" (no polls) or
+  // "fresh" (polls for a payment stuck since last week). Each poll's answer re-renders the
+  // screen, so a row that crosses the 30-minute line is re-sorted on the next answer.
+  const { fresh, old } = splitPending(rows, serverClock.now());
+  useFreshPendingPolls(polledIds(fresh));
 
   // The text-size setting, from useWindowDimensions (not PixelRatio.getFontScale()) because
   // this hook re-renders the screen when the user changes it while the app is open.
@@ -81,7 +92,7 @@ function HistoryList({ username }: { username: string }) {
     [language, height, openPayment],
   );
 
-  // Pull to refresh shows its spinner only for a pull, not for the polls in the background.
+  // Pull to refresh shows its spinner only for a pull, not for the polls of single payments.
   const [pulling, setPulling] = useState(false);
   const onRefresh = useCallback(async () => {
     setPulling(true);
@@ -122,8 +133,8 @@ function HistoryList({ username }: { username: string }) {
     <View style={styles.screen}>
       {/* Outside the FlatList on purpose: a list header would shift every row's offset, and
           getItemLayout would have to know its height. */}
-      <CheckingBanner
-        count={stillCheckingCount(rows, intent)}
+      <HistoryBanner
+        banner={bannerFor(fresh, old, intent)}
         onOpen={orderId === null ? null : () => router.push(buildPayHref(orderId))}
       />
       {history.isRefetchError && (
@@ -193,41 +204,59 @@ function useSavedIntent(username: string) {
   return saved !== null && resumeTarget(saved, username) !== null ? saved.intent : null;
 }
 
-interface CheckingBannerProps {
-  count: number;
-  /** Opens the unfinished payment's pay screen; null when the phone has none (list rows only). */
+interface HistoryBannerProps {
+  banner: Banner;
+  /** Opens the unfinished payment's pay screen; null when the phone has none. */
   onOpen: (() => void) | null;
 }
 
-/** "1 payment still being checked", yellow, with the pending icon: never green, never red. */
-function CheckingBanner({ count, onOpen }: CheckingBannerProps) {
+/**
+ * The banner bannerFor picked:
+ * - yourPayment / freshPending: yellow with the pending icon, never green, never red: "n
+ *   payments still being checked". yourPayment is a button back to the pay screen; freshPending
+ *   adds "This list updates by itself", which is true: those rows are polled.
+ * - oldPending: the neutral surface card, not the warning colours: nothing is happening right
+ *   now and nothing the student can do here. No promise of updates (these rows are not
+ *   polled); it says where to get help instead.
+ */
+function HistoryBanner({ banner, onOpen }: HistoryBannerProps) {
   const { t } = useTranslation();
   const { colors, spacing, type } = useTheme();
-  if (count === 0) return null;
+  if (banner.kind === 'none') return null;
+  const old = banner.kind === 'oldPending';
+  const foreground = old ? colors.onSurface : colors.onWarningContainer;
+  const title = old
+    ? t('history.oldPending', { count: banner.count })
+    : t('history.checking', { count: banner.count });
+  const hint =
+    banner.kind === 'oldPending'
+      ? t('history.oldPendingHint')
+      : banner.kind === 'freshPending'
+        ? t('history.checkingWait')
+        : null;
+  const tappable = banner.kind === 'yourPayment' && onOpen !== null;
   const content = (
     <>
       <MaterialIcons
-        name="hourglass-empty"
+        name={old ? 'schedule' : 'hourglass-empty'}
         size={24}
-        color={colors.onWarningContainer}
+        color={foreground}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       />
       <View style={styles.bannerText}>
-        <Text style={[type.titleMedium, { color: colors.onWarningContainer }]}>
-          {t('history.checking', { count })}
-        </Text>
-        {onOpen === null && (
-          <Text style={[type.bodyMedium, { color: colors.onWarningContainer }]}>
-            {t('history.checkingWait')}
+        <Text style={[type.titleMedium, { color: foreground }]}>{title}</Text>
+        {hint !== null && (
+          <Text style={[type.bodyMedium, { color: old ? colors.onSurfaceVariant : foreground }]}>
+            {hint}
           </Text>
         )}
       </View>
-      {onOpen !== null && (
+      {tappable && (
         <MaterialIcons
           name="chevron-right"
           size={24}
-          color={colors.onWarningContainer}
+          color={foreground}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         />
@@ -236,15 +265,15 @@ function CheckingBanner({ count, onOpen }: CheckingBannerProps) {
   );
   const style = [
     styles.banner,
-    { backgroundColor: colors.warningContainer, padding: spacing.md, gap: spacing.md },
+    {
+      backgroundColor: old ? colors.surfaceContainer : colors.warningContainer,
+      padding: spacing.md,
+      gap: spacing.md,
+    },
   ];
   // A button only when there is somewhere to go; otherwise plain text that is read out when
   // it appears (a polite live region).
-  return onOpen === null ? (
-    <View accessible accessibilityLiveRegion="polite" style={style}>
-      {content}
-    </View>
-  ) : (
+  return tappable ? (
     <Pressable
       accessibilityRole="button"
       accessibilityHint={t('history.checkingOpenHint')}
@@ -253,6 +282,10 @@ function CheckingBanner({ count, onOpen }: CheckingBannerProps) {
     >
       {content}
     </Pressable>
+  ) : (
+    <View accessible accessibilityLiveRegion="polite" style={style}>
+      {content}
+    </View>
   );
 }
 

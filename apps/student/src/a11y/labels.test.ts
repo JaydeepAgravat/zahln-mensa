@@ -23,6 +23,7 @@ const row = (status: HistoryRow['status']): HistoryRow => ({
   createdAt: CREATED,
   version: 2,
   mensa: { name: 'Mensa am Campus' },
+  needsAttention: false,
 });
 
 describe('rowAccessibilityLabel', () => {

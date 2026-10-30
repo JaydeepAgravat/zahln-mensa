@@ -13,6 +13,7 @@ const page: HistoryPage = {
       createdAt: '2026-10-30T08:36:49.274Z',
       version: 1,
       mensa: { name: 'Mensa am Campus' },
+      needsAttention: false,
     },
   ],
   nextCursor: 'cursor_2',
@@ -84,8 +85,16 @@ describe('parseCachedHistory', () => {
     ['a date that is not a date', withRow({ createdAt: 'yesterday' })],
     ['no version', withRow({ version: undefined })],
     ['no mensa', withRow({ mensa: null })],
+    ['no needsAttention (saved by an older app version)', withRow({ needsAttention: undefined })],
+    ['needsAttention as text', withRow({ needsAttention: 'false' })],
   ])('reads null for %s', (_name, stored) => {
     expect(parseCachedHistory(stored)).toBeNull();
+  });
+
+  it('keeps a flagged row flagged', () => {
+    expect(
+      parseCachedHistory(withRow({ needsAttention: true }))?.page.items[0]?.needsAttention,
+    ).toBe(true);
   });
 
   it('drops fields it does not know (e.g. a payer name from an older app version)', () => {

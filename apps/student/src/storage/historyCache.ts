@@ -93,7 +93,7 @@ export function parseCachedHistory(text: string | undefined): CachedHistory | nu
 
 function parseRow(value: unknown): HistoryRow | null {
   if (!isRecord(value) || !isRecord(value.mensa)) return null;
-  const { id, status, amountCents, createdAt, version } = value;
+  const { id, status, amountCents, createdAt, version, needsAttention } = value;
   const name = value.mensa.name;
   if (typeof id !== 'string' || id === '') return null;
   const known = PAYMENT_STATUSES.find((candidate) => candidate === status);
@@ -104,6 +104,10 @@ function parseRow(value: unknown): HistoryRow | null {
   if (typeof createdAt !== 'string' || Number.isNaN(Date.parse(createdAt))) return null;
   if (typeof version !== 'number' || !Number.isSafeInteger(version)) return null;
   if (typeof name !== 'string') return null;
+  // A page saved by an app version before this field existed has no needsAttention. Such a
+  // cache is treated as broken (null), not filled with `false`: a guess would be wrong for a
+  // flagged row, and the cost is one open of History without the instant cached page.
+  if (typeof needsAttention !== 'boolean') return null;
   // cents() is the domain's only way to make Cents; the check above means it cannot throw.
   return {
     id,
@@ -112,6 +116,7 @@ function parseRow(value: unknown): HistoryRow | null {
     createdAt,
     version,
     mensa: { name },
+    needsAttention,
   };
 }
 

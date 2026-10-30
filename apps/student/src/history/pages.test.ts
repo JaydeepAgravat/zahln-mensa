@@ -2,11 +2,9 @@ import type { Payment } from '@mensa/api';
 import { cents } from '@mensa/domain';
 import { describe, expect, it } from 'vitest';
 import {
-  anyPending,
+  applyPaymentToPages,
   flattenPages,
-  historyPollMs,
   mergePages,
-  stillCheckingCount,
   toHistoryRow,
   type HistoryPage,
   type HistoryPages,
@@ -20,6 +18,7 @@ const row = (id: string, status: HistoryRow['status'] = 'confirmed', version = 2
   createdAt: '2026-10-30T08:36:49.274Z',
   version,
   mensa: { name: 'Mensa am Campus' },
+  needsAttention: false,
 });
 
 const page = (items: HistoryRow[], nextCursor: string | null = null): HistoryPage => ({
@@ -32,28 +31,29 @@ const pages = (...list: HistoryPage[]): HistoryPages => ({
   pageParams: list.map((_, index) => (index === 0 ? undefined : `cursor_${index}`)),
 });
 
-describe('toHistoryRow', () => {
-  const payment = {
-    id: 'pay_1',
-    orderId: 'ord_1',
-    status: 'pending',
-    amountCents: 820,
-    currency: 'EUR',
-    priceGroup: 'student',
-    mensa: { id: 'mensa_campus', name: 'Mensa am Campus' },
-    till: { id: 'till_campus_1', name: 'Kasse 1' },
-    payer: { id: 'usr_student', displayName: 'Test Student' },
-    items: [],
-    refundedAmountCents: 0,
-    pendingRefundAmountCents: 0,
-    refundableAmountCents: 0,
-    needsAttention: false,
-    attentionReasons: [],
-    createdAt: '2026-10-30T08:36:49.274Z',
-    updatedAt: '2026-10-30T08:36:49.274Z',
-    version: 1,
-  } satisfies Payment;
+/** A payment as GET /payments sends it (the fields of the spec's Payment). */
+const payment = {
+  id: 'pay_1',
+  orderId: 'ord_1',
+  status: 'pending',
+  amountCents: 820,
+  currency: 'EUR',
+  priceGroup: 'student',
+  mensa: { id: 'mensa_campus', name: 'Mensa am Campus' },
+  till: { id: 'till_campus_1', name: 'Kasse 1' },
+  payer: { id: 'usr_student', displayName: 'Test Student' },
+  items: [],
+  refundedAmountCents: 0,
+  pendingRefundAmountCents: 0,
+  refundableAmountCents: 0,
+  needsAttention: false,
+  attentionReasons: [],
+  createdAt: '2026-10-30T08:36:49.274Z',
+  updatedAt: '2026-10-30T08:36:49.274Z',
+  version: 1,
+} satisfies Payment;
 
+describe('toHistoryRow', () => {
   it('keeps only the fields a row shows (no payer, no items)', () => {
     expect(toHistoryRow(payment)).toEqual({
       id: 'pay_1',
@@ -62,7 +62,12 @@ describe('toHistoryRow', () => {
       createdAt: '2026-10-30T08:36:49.274Z',
       version: 1,
       mensa: { name: 'Mensa am Campus' },
+      needsAttention: false,
     });
+  });
+
+  it("keeps the server's needsAttention flag", () => {
+    expect(toHistoryRow({ ...payment, needsAttention: true }).needsAttention).toBe(true);
   });
 
   it('refuses a broken amount instead of showing it as money', () => {
@@ -126,54 +131,46 @@ describe('mergePages', () => {
   });
 });
 
-describe('anyPending', () => {
-  it('is true when one row is pending', () => {
-    expect(anyPending([row('a'), row('b', 'pending')])).toBe(true);
-  });
+describe('applyPaymentToPages', () => {
+  const loaded = () =>
+    pages(page([row('pay_0'), row('pay_1', 'pending', 1)], 'c1'), page([row('pay_9')]));
 
-  it('is false for final rows and for none', () => {
-    expect(anyPending([row('a'), row('b', 'declined')])).toBe(false);
-    expect(anyPending([])).toBe(false);
-  });
-});
-
-describe('historyPollMs', () => {
-  const pending = [row('a', 'pending')];
-
-  it('backs off 5 s, 10 s, then stays at 15 s while a row is pending', () => {
-    expect([0, 1, 2, 3, 10].map((polls) => historyPollMs(pending, polls))).toEqual([
-      5_000, 10_000, 15_000, 15_000, 15_000,
+  it('replaces the row with a newer read, in its place, and leaves the rest alone', () => {
+    const before = loaded();
+    const after = applyPaymentToPages(before, { ...payment, status: 'confirmed', version: 2 });
+    expect(after?.pages[0]?.items.map((r) => `${r.id}:${r.status}@${r.version}`)).toEqual([
+      'pay_0:confirmed@2',
+      'pay_1:confirmed@2',
     ]);
+    // Untouched rows and pages keep their objects and cursors.
+    expect(after?.pages[0]?.items[0]).toBe(before.pages[0]?.items[0]);
+    expect(after?.pages[1]?.items[0]).toBe(before.pages[1]?.items[0]);
+    expect(after?.pages.map((p) => p.nextCursor)).toEqual(['c1', null]);
+    expect(after?.pageParams).toBe(before.pageParams);
   });
 
-  it('does not poll when nothing is pending', () => {
-    expect(historyPollMs([row('a')], 0)).toBe(false);
-    expect(historyPollMs([], 5)).toBe(false);
+  it('keeps the row when the read is older (a late answer)', () => {
+    const before = pages(page([row('pay_1', 'confirmed', 3)]));
+    const after = applyPaymentToPages(before, { ...payment, status: 'pending', version: 1 });
+    expect(after?.pages[0]?.items[0]).toBe(before.pages[0]?.items[0]);
   });
 
-  it('treats a negative count as the first poll', () => {
-    expect(historyPollMs(pending, -1)).toBe(5_000);
-  });
-});
-
-describe('stillCheckingCount', () => {
-  it('counts the pending rows when there is no saved intent', () => {
-    expect(stillCheckingCount([row('a', 'pending'), row('b'), row('c', 'pending')], null)).toBe(2);
+  it('takes a new needsAttention flag (the row then stops being polled)', () => {
+    const after = applyPaymentToPages(loaded(), { ...payment, needsAttention: true, version: 2 });
+    expect(after?.pages[0]?.items[1]?.needsAttention).toBe(true);
   });
 
-  it('does not count the intent twice when its payment is a pending row', () => {
-    expect(stillCheckingCount([row('a', 'pending')], { paymentId: 'a' })).toBe(1);
+  it('changes nothing for a read that says the same as the row (no cache write, no loop)', () => {
+    const before = loaded();
+    expect(applyPaymentToPages(before, payment)).toBe(before);
   });
 
-  it('does not count the intent when its payment is already final in the list', () => {
-    expect(stillCheckingCount([row('a', 'confirmed')], { paymentId: 'a' })).toBe(0);
+  it('changes nothing for a payment that is not loaded', () => {
+    const before = loaded();
+    expect(applyPaymentToPages(before, { ...payment, id: 'pay_elsewhere' })).toBe(before);
   });
 
-  it('counts the intent when its payment id is unknown (lost answer)', () => {
-    expect(stillCheckingCount([row('a')], {})).toBe(1);
-  });
-
-  it('counts the intent when its payment is not loaded', () => {
-    expect(stillCheckingCount([row('a', 'pending')], { paymentId: 'b' })).toBe(2);
+  it('changes nothing before the first page has loaded', () => {
+    expect(applyPaymentToPages(undefined, payment)).toBeUndefined();
   });
 });
