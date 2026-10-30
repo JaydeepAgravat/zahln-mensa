@@ -110,7 +110,16 @@
       "over": "The order has expired. Ask the cashier for a new QR code."
     },
     "pay": "Pay {{amount}}",
+    "paused": "Payments are paused right now",
+    "pausedHint": "Nothing was charged. Try again in a few minutes.",
     "notWired": "Paying isn't wired up yet (F6)."
+  },
+  "update": {
+    "title": "Update needed",
+    "body": "This version of Mensa can't pay any more. Install the latest version, then scan again.",
+    "current": "Your version: {{current}}",
+    "versions": "Your version: {{current}} · needed: {{required}} or newer",
+    "home": "Back to home"
   },
   "role": {
     "student": "Student",

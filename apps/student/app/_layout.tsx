@@ -72,6 +72,8 @@ function ThemedStack() {
             announce as a heading; each screen sets its own (translated) title. */}
         <Stack.Screen name="scan" options={{ headerShown: true }} />
         <Stack.Screen name="pay" options={{ headerShown: true }} />
+        {/* Full screen, no header: the only way on is its "Back to home" button. */}
+        <Stack.Screen name="update-required" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)/pick-user" />

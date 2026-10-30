@@ -1,13 +1,15 @@
-// What the pay screen shows, decided by one pure function from two inputs:
+// What the pay screen shows, decided by one pure function from three inputs:
 // 1. the pay reducer's state (@mensa/domain), which knows the flow (review, someone else
-//    paying, expired …), and
+//    paying, expired …),
 // 2. the order query, which knows what the reducer never sees: a failed read (404 or no
-//    connection), and an order this account has no price for.
+//    connection), and an order this account has no price for, and
+// 3. the config gate (GET /config): payments paused, or this app too old to pay.
 // Keeping this out of the component makes the screen a plain `switch` over `screen.kind`,
 // and lets Vitest check every case in Node without rendering anything.
 
 import { isApiRequestError } from '@mensa/api';
 import { assertNever, type OrderRead, type PayIntentState } from '@mensa/domain';
+import type { ConfigGate } from './configGate';
 
 /** The order query, as far as the screen cares. */
 export interface OrderQueryView {
@@ -20,14 +22,31 @@ export interface OrderQueryView {
   error: unknown;
 }
 
+/** The config query, as far as the screen cares. */
+export interface ConfigView {
+  gate: ConfigGate;
+  /** True when GET /config failed (as opposed to: still loading). */
+  failed: boolean;
+}
+
+/**
+ * What the Pay button may do in review:
+ * - `ready`: enabled (the countdown can still disable it),
+ * - `waitingForConfig`: disabled for the moment GET /config takes,
+ * - `paused`: replaced by the "payments are paused" card.
+ */
+export type PayButton = 'ready' | 'waitingForConfig' | 'paused';
+
 /** One entry per thing the pay screen can show. */
 export type PayScreen =
   | { kind: 'loading' }
   | { kind: 'notFound' }
   | { kind: 'loadFailed' }
   | { kind: 'cannotPay' }
+  /** This app is older than the server's minAppVersion: the update screen. */
+  | { kind: 'updateRequired' }
   /** `payTapped`: the student tapped Pay; F6 opens the biometric prompt here. */
-  | { kind: 'review'; order: OrderRead; payTapped: boolean }
+  | { kind: 'review'; order: OrderRead; payTapped: boolean; payButton: PayButton }
   | { kind: 'orderBusy' }
   | { kind: 'expired' }
   | { kind: 'alreadyPaid' }
@@ -36,7 +55,17 @@ export type PayScreen =
   | { kind: 'notWiredYet' };
 
 /** Decides what the pay screen shows. */
-export function toScreenState(state: PayIntentState, query: OrderQueryView): PayScreen {
+export function toScreenState(
+  state: PayIntentState,
+  query: OrderQueryView,
+  config: ConfigView,
+): PayScreen {
+  // Too old to pay: say so before anything else, while nothing has been sent yet. (Once F6
+  // has sent a payment, its outcome matters more; those states are not touched here.)
+  const beforePaying =
+    state.kind === 'loadingOrder' || state.kind === 'review' || state.kind === 'authenticating';
+  if (beforePaying && config.gate === 'updateRequired') return { kind: 'updateRequired' };
+
   switch (state.kind) {
     // Before the first good read the reducer only knows "loading". Whether that is still
     // true, or the read failed, or the order cannot be paid by us, the query knows.
@@ -47,9 +76,9 @@ export function toScreenState(state: PayIntentState, query: OrderQueryView): Pay
       }
       return { kind: 'loading' };
     case 'review':
-      return { kind: 'review', order: state.order, payTapped: false };
+      return { kind: 'review', order: state.order, payTapped: false, payButton: payButton(config) };
     case 'authenticating':
-      return { kind: 'review', order: state.order, payTapped: true };
+      return { kind: 'review', order: state.order, payTapped: true, payButton: payButton(config) };
     case 'orderBusy':
       return { kind: 'orderBusy' };
     case 'expired':
@@ -67,6 +96,26 @@ export function toScreenState(state: PayIntentState, query: OrderQueryView): Pay
       return { kind: 'notWiredYet' };
     default:
       return assertNever(state);
+  }
+}
+
+/**
+ * The Pay button from the config gate. A FAILED config fetch does not block: the server
+ * checks the same two switches on the payment itself (503 payments_disabled, 426), and the
+ * reducer handles those answers. Blocking on a failed /config would stop every payment
+ * whenever that one endpoint has a bad moment, for no gain.
+ */
+function payButton(config: ConfigView): PayButton {
+  switch (config.gate) {
+    case 'paymentsDisabled':
+      return 'paused';
+    case 'unknown':
+      return config.failed ? 'ready' : 'waitingForConfig';
+    case 'ok':
+    case 'updateRequired': // handled before the switch; listed so every case is decided
+      return 'ready';
+    default:
+      return assertNever(config.gate);
   }
 }
 

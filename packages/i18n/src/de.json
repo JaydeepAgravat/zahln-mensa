@@ -110,7 +110,16 @@
       "over": "Die Bestellung ist abgelaufen. Bitte an der Kasse um einen neuen QR-Code."
     },
     "pay": "{{amount}} bezahlen",
+    "paused": "Zahlungen sind gerade pausiert",
+    "pausedHint": "Dir wurde nichts abgebucht. Versuch es in ein paar Minuten noch mal.",
     "notWired": "Bezahlen ist noch nicht angeschlossen (F6)."
+  },
+  "update": {
+    "title": "Update nötig",
+    "body": "Mit dieser Version von Mensa kannst du nicht mehr bezahlen. Installiere die neueste Version und scanne dann noch mal.",
+    "current": "Deine Version: {{current}}",
+    "versions": "Deine Version: {{current}} · nötig: {{required}} oder neuer",
+    "home": "Zur Startseite"
   },
   "role": {
     "student": "Student:in",

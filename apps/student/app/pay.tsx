@@ -3,14 +3,16 @@
 //
 // ONE route for the whole pay flow, driven by the pay reducer (@mensa/domain) through
 // usePayIntent. This screen does no thinking of its own: toScreenState turns the reducer
-// state and the order query into one `screen.kind`, and each kind has one small view below.
-// F5 shows the order and the price; F6 adds the biometric prompt and the payment itself.
+// state, the order query and the config gate into one `screen.kind`, and each kind has one
+// small view below. F5 shows the order and the price; F6 adds the biometric prompt and the
+// payment itself.
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import type { Order } from '@mensa/api';
+import { configQuery, type Order } from '@mensa/api';
 import { formatCents, type OrderRead } from '@mensa/domain';
 import { moneyLocaleFor, pickLanguage, useTranslation } from '@mensa/i18n';
 import { orderStatus } from '@mensa/tokens';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
@@ -22,10 +24,13 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { api } from '@/api';
 import { Button } from '@/components/Button';
 import { Chip, StatusChip, type KnownStatus } from '@/components/StatusChip';
+import { config } from '@/config';
+import { configGate } from '@/pay/configGate';
 import { canStartPaying, countdownPhase, formatCountdown } from '@/pay/countdown';
-import { toScreenState } from '@/pay/screenState';
+import { toScreenState, type PayButton } from '@/pay/screenState';
 import { usePayIntent } from '@/pay/usePayIntent';
 import { useServerCountdown } from '@/pay/useServerCountdown';
 import { parseOrderCode } from '@/scan/orderCode';
@@ -59,7 +64,16 @@ function PayFlow({ orderId }: { orderId: string }) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const pay = usePayIntent(orderId);
-  const screen = toScreenState(pay.state, { read: pay.read, error: pay.error });
+  // GET /config: the kill switch and the minimum app version. staleTime 60 s: within a minute
+  // the cached answer is used as it is (scanning three orders in a row asks once); after
+  // that the next pay screen reads it again. A config change reaches us within a minute,
+  // and the server checks both switches on the payment anyway.
+  const appConfig = useQuery({ ...configQuery(api), staleTime: 60_000 });
+  const screen = toScreenState(
+    pay.state,
+    { read: pay.read, error: pay.error },
+    { gate: configGate(appConfig.data, config.appVersion), failed: appConfig.isError },
+  );
 
   switch (screen.kind) {
     case 'loading':
@@ -91,6 +105,9 @@ function PayFlow({ orderId }: { orderId: string }) {
           <ScanAgainButton variant="outlined" />
         </Message>
       );
+    case 'updateRequired':
+      // replace (what Redirect does): Back from the update screen goes home, not here.
+      return <Redirect href="/update-required" />;
     case 'review':
       // The raw order is there whenever the reducer has a read (the read came from it);
       // the check is for TypeScript.
@@ -99,6 +116,7 @@ function PayFlow({ orderId }: { orderId: string }) {
           order={pay.order}
           read={screen.order}
           payTapped={screen.payTapped}
+          payButton={screen.payButton}
           onPay={() => pay.dispatch({ type: 'PAY_TAPPED' })}
           onTimeUp={() => void pay.refetch()}
         />
@@ -141,13 +159,15 @@ interface ReviewProps {
   /** The reducer's newest read: the amount that will be paid, and expiresAt. */
   read: OrderRead;
   payTapped: boolean;
+  /** From the config gate: ready, waiting for GET /config, or payments paused. */
+  payButton: PayButton;
   onPay: () => void;
   /** Called once when the countdown reaches 0. */
   onTimeUp: () => void;
 }
 
 /** What the student checks before paying: where, what, how much, how long. */
-function Review({ order, read, payTapped, onPay, onTimeUp }: ReviewProps) {
+function Review({ order, read, payTapped, payButton, onPay, onTimeUp }: ReviewProps) {
   const { t, i18n } = useTranslation();
   const { colors, spacing, type } = useTheme();
   // i18n.language is a plain string to TypeScript; pickLanguage turns it into 'de' | 'en'.
@@ -237,14 +257,44 @@ function Review({ order, read, payTapped, onPay, onTimeUp }: ReviewProps) {
 
       {/* Outside the scroll view, so Pay is always visible however long the order is. */}
       <View style={{ padding: spacing.lg, gap: spacing.md }}>
-        {canStartPaying(phase) ? (
-          // PAY_TAPPED moves the reducer to `authenticating`; F6 opens the biometric prompt
-          // there. Disabled after the tap, so a double tap does nothing twice.
-          <Button label={t('pay.pay', { amount })} disabled={payTapped} onPress={onPay} />
-        ) : (
+        {!canStartPaying(phase) ? (
           <ScanAgainButton variant="filled" />
+        ) : payButton === 'paused' ? (
+          <PausedCard />
+        ) : (
+          // PAY_TAPPED moves the reducer to `authenticating`; F6 opens the biometric prompt
+          // there. Disabled after the tap (a double tap does nothing twice) and for the moment
+          // GET /config takes (we do not yet know whether paying is allowed).
+          <Button
+            label={t('pay.pay', { amount })}
+            disabled={payTapped || payButton === 'waitingForConfig'}
+            onPress={onPay}
+          />
         )}
       </View>
+    </View>
+  );
+}
+
+/** Takes the Pay button's place while ZAHLN has switched payments off. */
+function PausedCard() {
+  const { t } = useTranslation();
+  const { colors, spacing, type } = useTheme();
+  return (
+    <View
+      // Read as one block ("Payments are paused right now. Nothing was charged …").
+      accessible
+      style={[styles.card, { backgroundColor: colors.errorContainer, padding: spacing.lg }]}
+    >
+      <View style={[styles.row, { gap: spacing.sm }]}>
+        <MaterialIcons name="pause-circle-outline" size={24} color={colors.onErrorContainer} />
+        <Text style={[type.titleMedium, { color: colors.onErrorContainer, flexShrink: 1 }]}>
+          {t('pay.paused')}
+        </Text>
+      </View>
+      <Text style={[type.bodyMedium, { color: colors.onErrorContainer }]}>
+        {t('pay.pausedHint')}
+      </Text>
     </View>
   );
 }
@@ -302,4 +352,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   message: { flex: 1, justifyContent: 'center' },
   divider: { height: StyleSheet.hairlineWidth },
+  card: { borderRadius: 12, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center' },
 });
