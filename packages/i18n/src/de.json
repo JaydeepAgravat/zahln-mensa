@@ -5,7 +5,7 @@
   "home": {
     "tagline": "Zahle dein Essen mit einem QR-Code.",
     "scan": "QR-Code scannen",
-    "checkLater": "Deine letzte Zahlung wird noch geprüft. Du findest sie im Verlauf."
+    "checkLater": "Deine letzte Zahlung wird noch geprüft. Du findest sie im Verlauf, oder öffne denselben QR-Code noch mal."
   },
   "language": {
     "de": "Deutsch",
@@ -130,7 +130,7 @@
     "bugHint": "Bei uns ist etwas schiefgelaufen. Mit diesem Versuch wurde nichts abgebucht. Scanne den QR-Code noch mal, um neu anzufangen.",
     "leave": {
       "title": "Zahlung läuft",
-      "body": "Wir prüfen noch, ob deine Zahlung durchgegangen ist. Wenn du gehst, entscheidet der Server trotzdem, und du findest sie im Verlauf.",
+      "body": "Wir prüfen noch, ob deine Zahlung durchgegangen ist. Wenn du gehst, wird sie weiter geprüft, und die App macht beim nächsten Mal dort weiter.",
       "stay": "Bleiben",
       "leave": "Gehen"
     },

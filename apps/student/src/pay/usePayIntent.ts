@@ -28,13 +28,7 @@ import {
   toPaymentRead,
   toProblem,
 } from '@mensa/api';
-import {
-  initialPayIntent,
-  nextAction,
-  payIntentReducer,
-  payProblemToEvent,
-  type PayIntent,
-} from '@mensa/domain';
+import { nextAction, payIntentReducer, payProblemToEvent, type PayIntent } from '@mensa/domain';
 import { useTranslation } from '@mensa/i18n';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
@@ -47,6 +41,7 @@ import { api, serverClock, sessionStore } from '@/api';
 import { useSession } from '@/session/useSession';
 import { intentStore } from '@/storage/appStorage';
 import { actionKey, authOutcome, orderPollMs, resultHaptic, storeUpdate } from './effects';
+import { initialStateFor } from './resume';
 import { hasNoScreenLock, screenLockQuery } from './screenLock';
 
 /** The part of a TanStack query that refetchInterval reads: how many reads have finished. */
@@ -61,9 +56,12 @@ export function usePayIntent(orderId: string) {
   // theirs and only they resume it.
   const [owner] = useState(() => (session.status === 'signedIn' ? session.username : ''));
 
-  // useReducer(reducer, argument, init): React calls init(argument) once for the first state,
-  // here initialPayIntent(orderId) = { kind: 'loadingOrder', orderId }.
-  const [state, dispatch] = useReducer(payIntentReducer, orderId, initialPayIntent);
+  // useReducer(reducer, argument, init): React calls init(argument) once for the first state.
+  // Normally { kind: 'loadingOrder', orderId }; but if this user's saved intent is for this
+  // order, a payment may already be out, so we continue it in `checking` (see resume.ts).
+  const [state, dispatch] = useReducer(payIntentReducer, orderId, (id) =>
+    initialStateFor(id, intentStore().read(), owner, serverClock.now()),
+  );
   const action = nextAction(state);
 
   // Whether this phone has a screen lock, read when the screen opens (see screenLock.ts).

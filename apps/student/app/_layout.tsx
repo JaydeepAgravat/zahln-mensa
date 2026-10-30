@@ -5,14 +5,16 @@
 import '@/i18n';
 import { useTranslation } from '@mensa/i18n';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, useRootNavigationState, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import { sessionStore } from '@/api';
 import { useDevtools } from '@/devtools/useDevtools';
+import { resumeTarget } from '@/pay/resume';
+import { buildPayHref } from '@/scan/orderCode';
 import { useSession } from '@/session/useSession';
-import { mmkvInstance, prepareStorage } from '@/storage/appStorage';
+import { intentStore, mmkvInstance, prepareStorage } from '@/storage/appStorage';
 import { ThemeProvider, useTheme } from '@/theme';
 
 // One cache for the whole app, created once (outside render, so a re-render keeps it).
@@ -72,10 +74,34 @@ function useAppFocus(): void {
   }, []);
 }
 
+/**
+ * Resume after a kill (PLAN 4.1): once the storage is open and someone is signed in, an
+ * unfinished payment of THIS user sends the app straight to its pay screen, which continues
+ * it in `checking` with the saved key (resume.ts). Runs at start and again after every
+ * sign-in, so an intent kept through a sign-out is picked up when its owner signs back in.
+ * (Only for this case; a deep link that arrived while signed out is still lost, as in F4.)
+ */
+function useResumeUnfinishedPayment(username: string | null, storageReady: boolean): void {
+  const router = useRouter();
+  // The navigator must exist before we navigate; its state has a key once it is mounted.
+  const navigatorReady = useRootNavigationState()?.key !== undefined;
+  // The user we already checked for, so a re-render does not push the pay screen twice.
+  const checkedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!storageReady || !navigatorReady || username === null) return;
+    if (checkedFor.current === username) return;
+    checkedFor.current = username;
+    const orderId = resumeTarget(intentStore().read(), username);
+    // push, not replace: Back from the pay screen then leads home, not out of the app.
+    if (orderId !== null) router.push(buildPayHref(orderId));
+  }, [storageReady, navigatorReady, username, router]);
+}
+
 // A separate component because useTheme() must run inside <ThemeProvider>.
 function ThemedStack({ storageReady }: { storageReady: boolean }) {
   const { colors } = useTheme();
   const session = useSession();
+  useResumeUnfinishedPayment(session.status === 'signedIn' ? session.username : null, storageReady);
 
   // Until restore() has decided and the storage is open, neither screen is right: showing
   // pick-user for a moment and then jumping to home would look like a glitch, and the pay

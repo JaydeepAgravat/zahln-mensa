@@ -5,7 +5,7 @@
   "home": {
     "tagline": "Pay for your meal with a QR code.",
     "scan": "Scan QR code",
-    "checkLater": "Your last payment is still being checked. You can look it up in History."
+    "checkLater": "Your last payment is still being checked. You can look it up in History, or open the same QR code again."
   },
   "language": {
     "de": "Deutsch",
@@ -130,7 +130,7 @@
     "bugHint": "Something went wrong on our side. Nothing was charged by this attempt. Scan the QR code again to start over.",
     "leave": {
       "title": "Payment in progress",
-      "body": "We're still finding out whether your payment went through. If you leave, the server still decides, and you can look it up in History.",
+      "body": "We're still finding out whether your payment went through. If you leave, it keeps being checked, and the app picks it up again next time.",
       "stay": "Stay",
       "leave": "Leave"
     },
