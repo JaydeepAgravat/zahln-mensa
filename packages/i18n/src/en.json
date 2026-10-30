@@ -112,7 +112,28 @@
     "pay": "Pay {{amount}}",
     "paused": "Payments are paused right now",
     "pausedHint": "Nothing was charged. Try again in a few minutes.",
-    "notWired": "Paying isn't wired up yet (F6)."
+    "confirm": {
+      "prompt": "Confirm your payment",
+      "noLockTitle": "No screen lock set up: confirm here",
+      "noLockHint": "This phone has no fingerprint, face or PIN, so we ask you here. Set up a screen lock so nobody else can pay with your phone.",
+      "button": "Confirm payment"
+    },
+    "sending": "Sending your payment…",
+    "retrying": "Trying again ({{attempt}}/{{max}})",
+    "checkingAmount": "Amount: {{amount}}",
+    "paid": "Paid",
+    "paidHint": "{{amount}} · You can show this screen at the till.",
+    "declined": "Payment declined",
+    "declinedHint": "Nothing was charged. Try again or ask the cashier.",
+    "bug": "This payment was refused ({{code}})",
+    "bugHint": "Something went wrong on our side. Nothing was charged by this attempt. Scan the QR code again to start over.",
+    "leave": {
+      "title": "Payment in progress",
+      "body": "We're still finding out whether your payment went through. If you leave, the server still decides, and you can look it up in History.",
+      "stay": "Stay",
+      "leave": "Leave"
+    },
+    "done": "Done"
   },
   "update": {
     "title": "Update needed",

@@ -1,24 +1,81 @@
 // The pay flow's "effects" hook: it owns the reducer state and does what the state asks for.
 //
-// The reducer (payIntentReducer in @mensa/domain) is pure: it never fetches, waits or stores.
-// It only answers "given this state and this event, what is the next state?", and
-// nextAction(state) says what should happen now (read the order, wait for the student,
-// open the biometric prompt …). This hook is where those things actually happen; every
-// result goes back in as an event. F5 does the reading; F6 adds authenticate and the POST.
-import { orderQuery, toOrderRead } from '@mensa/api';
-import { initialPayIntent, nextAction, payIntentReducer } from '@mensa/domain';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useReducer } from 'react';
-import { api } from '@/api';
+// The reducer (payIntentReducer in @mensa/domain) is pure: it never fetches, waits, stores or
+// creates keys. It only answers "given this state and this event, what is the next state?",
+// and nextAction(state) says what should happen now. This hook is where those things actually
+// happen, and every result goes back in as an event. The hook never decides an outcome: a
+// POST's answer is turned into an event by payProblemToEvent / SUBMITTED, and the reducer
+// decides what it means.
+//
+// What each action does here:
+// - fetchOrder: the order query (TanStack), polled every 2 s while someone else is paying.
+// - authenticate: the device's own confirm (fingerprint, face, or PIN); success → SUBMIT with
+//   a fresh key. A phone with no screen lock gets our explicit "Confirm payment" button.
+// - postPayment: write the intent to disk, THEN send the POST; the answer → an event.
+// - pollPayment: GET /payments/{id} with growing pauses until the reducer has a final answer.
+// - leave: signed out → sign-out (the route guard shows pick-user); too old → update screen.
+// - done: a buzz for the result. The disk is kept in step by a separate effect (storeUpdate).
+import {
+  backoffMs,
+  orderQuery,
+  paymentQuery,
+  payOrder,
+  pollDelayMs,
+  sleep,
+  toOrderRead,
+  toPaymentRead,
+  toProblem,
+} from '@mensa/api';
+import {
+  initialPayIntent,
+  nextAction,
+  payIntentReducer,
+  payProblemToEvent,
+  type PayIntent,
+} from '@mensa/domain';
+import { useTranslation } from '@mensa/i18n';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
+import * as Haptics from 'expo-haptics';
+import * as LocalAuthentication from 'expo-local-authentication';
+import { useRouter } from 'expo-router';
+import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import { api, serverClock, sessionStore } from '@/api';
+import { useSession } from '@/session/useSession';
+import { intentStore } from '@/storage/appStorage';
+import { actionKey, authOutcome, resultHaptic, storeUpdate } from './effects';
+import { hasNoScreenLock, screenLockQuery } from './screenLock';
+
+/** The part of a TanStack query that refetchInterval reads: how many reads have finished. */
+type PolledQuery = { state: { dataUpdateCount: number; errorUpdateCount: number } };
 
 /** How often the order is read again while someone else's payment holds it. */
 export const ORDER_BUSY_POLL_MS = 2000;
 
 export function usePayIntent(orderId: string) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const session = useSession();
+  // Who started this payment, fixed when the screen opens (the screen only exists while
+  // signed in). Stored with the intent, so after a sign-out the intent is still marked as
+  // theirs and only they resume it.
+  const [owner] = useState(() => (session.status === 'signedIn' ? session.username : ''));
+
   // useReducer(reducer, argument, init): React calls init(argument) once for the first state,
   // here initialPayIntent(orderId) = { kind: 'loadingOrder', orderId }.
   const [state, dispatch] = useReducer(payIntentReducer, orderId, initialPayIntent);
   const action = nextAction(state);
+
+  // Whether this phone has a screen lock, read when the screen opens (see screenLock.ts).
+  // Without one, the review shows our own explicit "Confirm payment" button with a notice,
+  // instead of a system prompt that cannot appear.
+  const queryClient = useQueryClient();
+  const screenLock = useQuery(screenLockQuery);
+  const needsInAppConfirm = hasNoScreenLock(screenLock.data);
+  // True once this screen has sent a POST. The result buzz is only for a payment the student
+  // waited for, not for an order that was already expired when the screen opened.
+  const sentPayment = useRef(false);
 
   // The raw order (mensa, till, items, price group: what the review shows). TanStack fetches
   // it when the screen mounts. `fetchOrder` also means "keep reading": in orderBusy the
@@ -45,6 +102,172 @@ export function usePayIntent(orderId: string) {
     if (read) dispatch({ type: 'ORDER_READ', order: read });
   }, [read]);
 
+  // pollPayment: read our payment until it is confirmed or declined. The pause grows
+  // 1 s → 2 s → 4 s → 5 s (pollDelayMs, with jitter), counted over answers AND failures.
+  // A failed read (404 while the server catches up, no connection) changes nothing: the
+  // reducer stays in checking, and the next poll comes anyway.
+  // useQueries with a list of zero or one query, rather than useQuery with `enabled`: with no
+  // payment to follow there is no query at all (no placeholder entry in the cache), and with
+  // the final answer the list empties and the polling stops by itself.
+  const pollPaymentId = action.kind === 'pollPayment' ? action.paymentId : null;
+  const paymentPolls = useQueries({
+    queries: (pollPaymentId === null ? [] : [pollPaymentId]).map((paymentId) => ({
+      ...paymentQuery(api, paymentId),
+      refetchInterval: (polled: PolledQuery) =>
+        pollDelayMs(polled.state.dataUpdateCount + polled.state.errorUpdateCount + 1),
+    })),
+  });
+  const payment = paymentPolls[0];
+  const paymentData = payment?.data;
+  const paymentRead = useMemo(
+    () => (paymentData === undefined ? undefined : toPaymentRead(paymentData)),
+    [paymentData],
+  );
+  useEffect(() => {
+    // The reducer ignores a read of another payment and an older version (stale read).
+    if (paymentRead) dispatch({ type: 'PAYMENT_READ', payment: paymentRead });
+  }, [paymentRead]);
+  // Said once per payment, not on every failed poll (a dead connection fails every few seconds).
+  const pollFailures = payment?.errorUpdateCount ?? 0;
+  const pollError = payment?.error ?? null;
+  useEffect(() => {
+    if (pollFailures === 1 && pollError !== null) {
+      console.warn('Reading the payment failed; still checking.', pollError.message);
+    }
+  }, [pollFailures, pollError]);
+
+  // Keep the disk in step with the reducer: write what intentToPersist() says to keep, clear
+  // it on a final answer (see storeUpdate). The POST below also writes BEFORE it sends; this
+  // effect adds what only comes later (the payment id) and the clear at the end.
+  useEffect(() => {
+    const store = intentStore();
+    const update = storeUpdate(state, orderId, store.read());
+    if (update.kind === 'write') store.write(update.intent, owner);
+    if (update.kind === 'clear') store.clear();
+  }, [state, orderId, owner]);
+
+  // The device's own confirm. Never decides anything itself: success → SUBMIT with a new key,
+  // cancel → AUTH_CANCELLED, no screen lock → show our own button. The reducer does the rest.
+  async function authenticate(signal: AbortSignal): Promise<void> {
+    // The cached answer when fresh, else read now. No lock: nothing to open here, the review
+    // shows the in-app confirm (it reads the same cache). Any lock: the system prompt
+    // (biometric first; the device PIN is offered as the fallback).
+    const level = await queryClient.fetchQuery(screenLockQuery);
+    if (signal.aborted || hasNoScreenLock(level)) return;
+    // The flow left `authenticating` (the order expired, the screen closed) while the prompt
+    // was open: close it, so a fingerprint cannot confirm a payment nobody wants any more.
+    // Android only: iOS has no API to close its prompt from the app.
+    const closePrompt = () => {
+      if (Platform.OS === 'android') void LocalAuthentication.cancelAuthenticate();
+    };
+    signal.addEventListener('abort', closePrompt, { once: true });
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: t('pay.confirm.prompt'),
+      cancelLabel: t('common.cancel'),
+      // false: after failed or unavailable biometrics, the system offers the device PIN.
+      disableDeviceFallback: false,
+    });
+    signal.removeEventListener('abort', closePrompt);
+    if (signal.aborted) return;
+    const outcome = authOutcome(result);
+    if (outcome === 'confirmed') submit();
+    // The system says there is no lock after all (removed a moment ago): remember that, and
+    // the review shows the in-app confirm.
+    else if (outcome === 'noScreenLock') {
+      queryClient.setQueryData(screenLockQuery.queryKey, LocalAuthentication.SecurityLevel.NONE);
+    } else dispatch({ type: 'AUTH_CANCELLED' });
+  }
+
+  // The one place a key is created: a fresh random UUID for a new intent. The reducer turns
+  // it into the intent (key + order + amount) and from then on only ever copies that intent.
+  function submit(): void {
+    dispatch({ type: 'SUBMIT', key: randomUUID() });
+  }
+
+  // One POST of our intent. `attempt` > 1 means the server said "not now" (503 unavailable)
+  // before: wait the backoff for the attempt that failed, then send the same key again.
+  async function sendPayment(intent: PayIntent, attempt: number, signal: AbortSignal) {
+    if (attempt > 1) {
+      await sleep(backoffMs(attempt - 1), signal);
+      if (signal.aborted) return;
+    }
+    // On disk BEFORE the request leaves. MMKV writes synchronously, so when this line
+    // returns the key is stored; if the app dies during the POST, the next start finds it.
+    intentStore().write(intent, owner);
+    sentPayment.current = true;
+    const result = await payOrder(api, {
+      orderId: intent.orderId,
+      idempotencyKey: intent.key,
+      // CreatePayment has one field: the amount the student was shown. The server refuses
+      // with amount_mismatch if it differs from the order's price for this account.
+      body: { amountCents: intent.amountCents },
+      signal,
+    });
+    // Aborted: the screen closed or the flow moved on. The answer is dropped; the intent is
+    // on disk, so a resume (or History) finds out what happened.
+    if (signal.aborted) return;
+    if (result.ok) {
+      dispatch({
+        type: 'SUBMITTED',
+        payment: toPaymentRead(result.data),
+        replayed: result.replayed,
+        nowMs: serverClock.now(),
+      });
+    } else {
+      // Every failure becomes exactly one event; the reducer decides what it means
+      // (a lost answer is LOST → checking, never "failed").
+      dispatch(payProblemToEvent(toProblem(result.failure), serverClock.now()));
+    }
+  }
+
+  // The work for the current action. useEffectEvent: reads the newest state and props when it
+  // runs, without being a reason for the effect below to restart.
+  const perform = useEffectEvent((signal: AbortSignal) => {
+    switch (action.kind) {
+      case 'authenticate':
+        void authenticate(signal);
+        return;
+      case 'postPayment':
+        void sendPayment(action.intent, action.attempt, signal);
+        return;
+      case 'leave':
+        // Signed out for good: the route guard swaps this screen for pick-user. The intent
+        // stays on disk (blocked keeps it) and is resumed after the next sign-in.
+        if (action.to === 'sign_in') void sessionStore.signOut();
+        else router.replace('/update-required');
+        return;
+      case 'done': {
+        const haptic = sentPayment.current ? resultHaptic(state) : null;
+        if (haptic !== null) {
+          void Haptics.notificationAsync(
+            haptic === 'success'
+              ? Haptics.NotificationFeedbackType.Success
+              : Haptics.NotificationFeedbackType.Error,
+          );
+        }
+        return;
+      }
+      // Done by the queries above, or nothing to do (waiting for the student). The replay
+      // after a lost answer arrives in commit 2; until then a lost answer waits here.
+      case 'fetchOrder':
+      case 'pollPayment':
+      case 'waitForUser':
+      case 'replayAndPollOrder':
+        return;
+    }
+  });
+
+  // One effect per action, restarted only when the action really changes (actionKey). Its
+  // cleanup aborts what it started: the backoff wait, the POST, the prompt. Anything that
+  // arrives after that is dropped (each step checks signal.aborted), so a late answer can
+  // never be dispatched into a flow that has moved on.
+  const currentAction = actionKey(action);
+  useEffect(() => {
+    const controller = new AbortController();
+    perform(controller.signal);
+    return () => controller.abort();
+  }, [currentAction]);
+
   return {
     state,
     dispatch,
@@ -55,5 +278,11 @@ export function usePayIntent(orderId: string) {
     /** Read the order again now (Retry, and once when the countdown reaches 0). */
     refetch: query.refetch,
     isFetching: query.isFetching,
+    /** The phone has no screen lock: show the explicit in-app confirm. */
+    needsInAppConfirm,
+    /** The in-app confirm's "Confirm payment": the same SUBMIT the system prompt sends. */
+    confirmInApp: submit,
+    /** The in-app confirm's "Cancel". */
+    cancelConfirm: () => dispatch({ type: 'AUTH_CANCELLED' }),
   };
 }

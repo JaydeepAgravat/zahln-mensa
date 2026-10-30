@@ -4,6 +4,7 @@ import {
   initialPayIntent,
   payIntentReducer,
   type OrderRead,
+  type PayFailReason,
   type PayIntentState,
 } from '@mensa/domain';
 import { describe, expect, it } from 'vitest';
@@ -131,14 +132,123 @@ describe('toScreenState after the reducer has the order', () => {
     };
     expect(toScreenState(failed, ok, configOk)).toEqual({ kind: 'failed', code: 'forbidden' });
   });
+});
 
-  it('states that only exist once F6 sends payments → notWiredYet', () => {
-    const submitting: PayIntentState = {
-      kind: 'submitting',
-      intent: { key: 'k1', orderId: 'ord_test1', amountCents: cents(820) },
-      attempt: 1,
-    };
-    expect(toScreenState(submitting, ok, configOk)).toEqual({ kind: 'notWiredYet' });
+describe('toScreenState once the payment is sent', () => {
+  const ok: OrderQueryView = { read: order, error: null };
+  const submitting = payIntentReducer(payIntentReducer(afterRead(order), { type: 'PAY_TAPPED' }), {
+    type: 'SUBMIT',
+    key: 'k1',
+  });
+  const pending = {
+    id: 'pay_1',
+    orderId: 'ord_test1',
+    status: 'pending' as const,
+    amountCents: cents(820),
+    version: 1,
+  };
+  const checking = payIntentReducer(submitting, {
+    type: 'SUBMITTED',
+    payment: pending,
+    replayed: false,
+    nowMs: 0,
+  });
+  const failedWith = (reason: PayFailReason, code: string = reason): PayIntentState => ({
+    kind: 'failed',
+    orderId: 'ord_test1',
+    reason,
+    code,
+  });
+
+  it('submitting → sending, with the attempt', () => {
+    expect(toScreenState(submitting, ok, configOk)).toEqual({ kind: 'sending', attempt: 1 });
+    const retry = payIntentReducer(submitting, { type: 'RETRY_LATER', nowMs: 0 });
+    expect(toScreenState(retry, ok, configOk)).toEqual({ kind: 'sending', attempt: 2 });
+  });
+
+  it('a pending payment → checking with our amount, never paid', () => {
+    expect(toScreenState(checking, ok, configOk)).toEqual({
+      kind: 'checking',
+      amountCents: cents(820),
+    });
+  });
+
+  it('a lost answer → checking, never failed', () => {
+    const lost = payIntentReducer(submitting, { type: 'LOST', nowMs: 0 });
+    expect(toScreenState(lost, ok, configOk).kind).toBe('checking');
+  });
+
+  it('paid only when the server confirmed our payment', () => {
+    const confirmed = payIntentReducer(checking, {
+      type: 'PAYMENT_READ',
+      payment: { ...pending, status: 'confirmed', version: 2 },
+    });
+    expect(toScreenState(confirmed, ok, configOk)).toEqual({
+      kind: 'paid',
+      amountCents: cents(820),
+    });
+  });
+
+  it('declined → declined with the amount', () => {
+    const declined = payIntentReducer(checking, {
+      type: 'PAYMENT_READ',
+      payment: { ...pending, status: 'declined', version: 2 },
+    });
+    expect(toScreenState(declined, ok, configOk)).toEqual({
+      kind: 'declined',
+      amountCents: cents(820),
+    });
+  });
+
+  it('a stale read of an older version changes nothing', () => {
+    const confirmed = payIntentReducer(checking, {
+      type: 'PAYMENT_READ',
+      payment: { ...pending, status: 'confirmed', version: 0 },
+    });
+    expect(toScreenState(confirmed, ok, configOk).kind).toBe('checking');
+  });
+
+  it('payments_disabled → paused', () => {
+    expect(toScreenState(failedWith('payments_disabled'), ok, configOk)).toEqual({
+      kind: 'paused',
+    });
+  });
+
+  it('idempotency_mismatch → the bug notice with its code', () => {
+    expect(toScreenState(failedWith('idempotency_mismatch'), ok, configOk)).toEqual({
+      kind: 'bug',
+      code: 'idempotency_mismatch',
+    });
+  });
+
+  it('our POST refused because the order is paid → alreadyPaid, not paid', () => {
+    const refused = payIntentReducer(submitting, {
+      type: 'REJECTED',
+      code: 'order_already_paid',
+      rawCode: 'order_already_paid',
+    });
+    expect(toScreenState(refused, ok, configOk)).toEqual({ kind: 'alreadyPaid' });
+  });
+
+  it.each(['not_found', 'invalid_request', 'unknown'] as const)(
+    '%s → failed with the raw code',
+    (reason) => {
+      expect(toScreenState(failedWith(reason, 'teapot'), ok, configOk)).toEqual({
+        kind: 'failed',
+        code: 'teapot',
+      });
+    },
+  );
+
+  it('signed out mid-payment → leaving', () => {
+    const blocked = payIntentReducer(submitting, { type: 'BLOCKED', by: 'signed_out' });
+    expect(toScreenState(blocked, ok, configOk)).toEqual({ kind: 'leaving' });
+  });
+
+  it('an update requirement does not hide a payment that is already out', () => {
+    const tooOld: ConfigView = { gate: 'updateRequired', failed: false };
+    expect(toScreenState(submitting, ok, tooOld).kind).toBe('sending');
+    expect(toScreenState(checking, ok, tooOld).kind).toBe('checking');
   });
 });
 

@@ -4,19 +4,26 @@
 // ONE route for the whole pay flow, driven by the pay reducer (@mensa/domain) through
 // usePayIntent. This screen does no thinking of its own: toScreenState turns the reducer
 // state, the order query and the config gate into one `screen.kind`, and each kind has one
-// small view below. F5 shows the order and the price; F6 adds the biometric prompt and the
-// payment itself.
+// small view below: the review, sending, checking, and the results.
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { configQuery, type Order } from '@mensa/api';
-import { formatCents, type OrderRead } from '@mensa/domain';
+import { formatCents, MAX_SUBMIT_ATTEMPTS, type Cents, type OrderRead } from '@mensa/domain';
 import { moneyLocaleFor, pickLanguage, useTranslation } from '@mensa/i18n';
-import { orderStatus } from '@mensa/tokens';
+import { orderStatus, paymentStatus } from '@mensa/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import { Redirect, Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentRef,
+  type ReactNode,
+} from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
+  Alert,
   Platform,
   ScrollView,
   StyleSheet,
@@ -74,6 +81,28 @@ function PayFlow({ orderId }: { orderId: string }) {
     { read: pay.read, error: pay.error },
     { gate: configGate(appConfig.data, config.appVersion), failed: appConfig.isError },
   );
+  const amountText = useAmountText();
+
+  // While the payment is out, Back (header arrow, Android back button, iOS swipe) must not
+  // drop the flow silently. We ask first. Leaving is allowed: the intent stays on disk, so the
+  // next start (or the next open of this order) picks the payment up again.
+  // `leaving`: the student chose to go; the guard must be off before the screen is removed.
+  const [leaving, setLeaving] = useState(false);
+  const paymentOut = screen.kind === 'sending' || screen.kind === 'checking';
+  usePreventRemove(paymentOut && !leaving, ({ repeat }) => {
+    Alert.alert(t('pay.leave.title'), t('pay.leave.body'), [
+      { text: t('pay.leave.stay'), style: 'cancel' },
+      {
+        text: t('pay.leave.leave'),
+        style: 'destructive',
+        onPress: () => {
+          setLeaving(true);
+          // Runs the navigation that was stopped (Back, swipe) now that we may leave.
+          repeat();
+        },
+      },
+    ]);
+  });
 
   switch (screen.kind) {
     case 'loading':
@@ -117,7 +146,10 @@ function PayFlow({ orderId }: { orderId: string }) {
           read={screen.order}
           payTapped={screen.payTapped}
           payButton={screen.payButton}
+          needsInAppConfirm={pay.needsInAppConfirm}
           onPay={() => pay.dispatch({ type: 'PAY_TAPPED' })}
+          onConfirmInApp={pay.confirmInApp}
+          onCancelConfirm={pay.cancelConfirm}
           onTimeUp={() => void pay.refetch()}
         />
       );
@@ -138,19 +170,99 @@ function PayFlow({ orderId }: { orderId: string }) {
       // No green "Paid" chip on purpose: green means "your payment went through" (PLAN 4.1),
       // and this may be someone else's payment. A neutral icon and words instead.
       return (
-        <Message icon="info-outline" title={t('pay.alreadyPaid')} hint={t('pay.alreadyPaidHint')}>
+        <Message
+          icon="info-outline"
+          title={t('pay.alreadyPaid')}
+          hint={t('pay.alreadyPaidHint')}
+          focusTitle
+        >
           <ScanAgainButton variant="outlined" />
+        </Message>
+      );
+    case 'sending':
+      // The attempt number only from the second try: "Sending … (1/5)" would worry for nothing.
+      return (
+        <Message
+          title={t('pay.sending')}
+          {...(screen.attempt > 1 && {
+            hint: t('pay.retrying', { attempt: screen.attempt, max: MAX_SUBMIT_ATTEMPTS }),
+          })}
+        >
+          <ActivityIndicator size="large" color={colors.primary} />
+        </Message>
+      );
+    case 'checking':
+      // Yellow "Pending", never green: we do not know yet whether the money moved.
+      return (
+        <Message
+          status={paymentStatus.pending}
+          title={t('status.checking.checking')}
+          hint={t('pay.checkingAmount', { amount: amountText(screen.amountCents) })}
+        >
+          <ActivityIndicator size="large" color={colors.primary} />
+        </Message>
+      );
+    case 'paid':
+      return (
+        <Message
+          status={paymentStatus.confirmed}
+          title={t('pay.paid')}
+          hint={t('pay.paidHint', { amount: amountText(screen.amountCents) })}
+          focusTitle
+        >
+          <HomeButton />
+        </Message>
+      );
+    case 'declined':
+      return (
+        <Message
+          status={paymentStatus.declined}
+          title={t('pay.declined')}
+          hint={t('pay.declinedHint')}
+          focusTitle
+        >
+          <ScanAgainButton variant="filled" />
+        </Message>
+      );
+    case 'paused':
+      return (
+        <Message
+          icon="pause-circle-outline"
+          title={t('pay.paused')}
+          hint={t('pay.pausedHint')}
+          focusTitle
+        >
+          <ScanAgainButton variant="outlined" />
+        </Message>
+      );
+    case 'bug':
+      return (
+        <Message
+          icon="bug-report"
+          title={t('pay.bug', { code: screen.code })}
+          hint={t('pay.bugHint')}
+          focusTitle
+        >
+          <ScanAgainButton variant="filled" />
         </Message>
       );
     case 'failed':
       return (
-        <Message icon="error-outline" title={t('pay.failed', { code: screen.code })}>
+        <Message icon="error-outline" title={t('pay.failed', { code: screen.code })} focusTitle>
           <ScanAgainButton variant="outlined" />
         </Message>
       );
-    case 'notWiredYet':
-      return <Message title={t('pay.notWired')} />;
+    case 'leaving':
+      // usePayIntent signs out or opens the update screen; this shows for one frame at most.
+      return null;
   }
+}
+
+/** Cents as text in the app's language, e.g. "8,20 €" / "€8.20". */
+function useAmountText(): (amount: Cents) => string {
+  const { i18n } = useTranslation();
+  const locale = moneyLocaleFor(pickLanguage([i18n.language]));
+  return (amount) => formatCents(amount, locale);
 }
 
 interface ReviewProps {
@@ -161,13 +273,27 @@ interface ReviewProps {
   payTapped: boolean;
   /** From the config gate: ready, waiting for GET /config, or payments paused. */
   payButton: PayButton;
+  /** The phone has no screen lock: show our own confirm button instead of the system prompt. */
+  needsInAppConfirm: boolean;
   onPay: () => void;
+  onConfirmInApp: () => void;
+  onCancelConfirm: () => void;
   /** Called once when the countdown reaches 0. */
   onTimeUp: () => void;
 }
 
 /** What the student checks before paying: where, what, how much, how long. */
-function Review({ order, read, payTapped, payButton, onPay, onTimeUp }: ReviewProps) {
+function Review({
+  order,
+  read,
+  payTapped,
+  payButton,
+  needsInAppConfirm,
+  onPay,
+  onConfirmInApp,
+  onCancelConfirm,
+  onTimeUp,
+}: ReviewProps) {
   const { t, i18n } = useTranslation();
   const { colors, spacing, type } = useTheme();
   // i18n.language is a plain string to TypeScript; pickLanguage turns it into 'de' | 'en'.
@@ -248,11 +374,6 @@ function Review({ order, read, payTapped, payButton, onPay, onTimeUp }: ReviewPr
         >
           {phaseMessage}
         </Text>
-        {payTapped && (
-          <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
-            {t('pay.notWired')}
-          </Text>
-        )}
       </ScrollView>
 
       {/* Outside the scroll view, so Pay is always visible however long the order is. */}
@@ -261,10 +382,12 @@ function Review({ order, read, payTapped, payButton, onPay, onTimeUp }: ReviewPr
           <ScanAgainButton variant="filled" />
         ) : payButton === 'paused' ? (
           <PausedCard />
+        ) : payTapped && needsInAppConfirm ? (
+          <InAppConfirm amount={amount} onConfirm={onConfirmInApp} onCancel={onCancelConfirm} />
         ) : (
-          // PAY_TAPPED moves the reducer to `authenticating`; F6 opens the biometric prompt
-          // there. Disabled after the tap (a double tap does nothing twice) and for the moment
-          // GET /config takes (we do not yet know whether paying is allowed).
+          // PAY_TAPPED moves the reducer to `authenticating`, where usePayIntent opens the
+          // device prompt. Disabled after the tap (a double tap does nothing twice) and for the
+          // moment GET /config takes (we do not yet know whether paying is allowed).
           <Button
             label={t('pay.pay', { amount })}
             disabled={payTapped || payButton === 'waitingForConfig'}
@@ -299,6 +422,44 @@ function PausedCard() {
   );
 }
 
+interface InAppConfirmProps {
+  amount: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}
+
+/**
+ * The fallback when the phone has no screen lock at all (PLAN risk table): the system prompt
+ * cannot appear, so the student confirms with an explicit button, and the notice says why.
+ * Without any lock, anyone holding the phone could do the same; the notice says that too.
+ */
+function InAppConfirm({ amount, onConfirm, onCancel }: InAppConfirmProps) {
+  const { t } = useTranslation();
+  const { colors, spacing, type } = useTheme();
+  return (
+    <View style={{ gap: spacing.md }}>
+      <View
+        accessible
+        // Polite live region: TalkBack reads the notice when it appears after the Pay tap.
+        accessibilityLiveRegion="polite"
+        style={[styles.card, { backgroundColor: colors.warningContainer, padding: spacing.lg }]}
+      >
+        <View style={[styles.row, { gap: spacing.sm }]}>
+          <MaterialIcons name="lock-open" size={24} color={colors.onWarningContainer} />
+          <Text style={[type.titleMedium, { color: colors.onWarningContainer, flexShrink: 1 }]}>
+            {t('pay.confirm.noLockTitle')}
+          </Text>
+        </View>
+        <Text style={[type.bodyMedium, { color: colors.onWarningContainer }]}>
+          {t('pay.confirm.noLockHint')}
+        </Text>
+      </View>
+      <Button label={`${t('pay.confirm.button')} · ${amount}`} onPress={onConfirm} />
+      <Button variant="outlined" label={t('common.cancel')} onPress={onCancel} />
+    </View>
+  );
+}
+
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
 interface MessageProps {
@@ -310,11 +471,22 @@ interface MessageProps {
   icon?: IconName;
   /** Buttons or a spinner below the text. */
   children?: ReactNode;
+  /**
+   * Moves the screen reader to the title when the message appears (the results). A blind
+   * student then hears "Paid" at once instead of having to search the screen for it.
+   */
+  focusTitle?: boolean;
 }
 
 /** A centred message: chip or icon, title, hint, actions. Every non-review state uses it. */
-function Message({ title, hint, status, icon, children }: MessageProps) {
+function Message({ title, hint, status, icon, children, focusTitle = false }: MessageProps) {
   const { colors, spacing, type } = useTheme();
+  const titleRef = useRef<ComponentRef<typeof Text>>(null);
+  useEffect(() => {
+    if (focusTitle && titleRef.current !== null) {
+      AccessibilityInfo.sendAccessibilityEvent(titleRef.current, 'focus');
+    }
+  }, [focusTitle]);
   return (
     <View style={[styles.message, { padding: spacing.lg, gap: spacing.lg }]}>
       {status !== undefined && <StatusChip status={status} />}
@@ -328,7 +500,11 @@ function Message({ title, hint, status, icon, children }: MessageProps) {
           importantForAccessibility="no-hide-descendants"
         />
       )}
-      <Text accessibilityRole="header" style={[type.titleLarge, { color: colors.onSurface }]}>
+      <Text
+        ref={titleRef}
+        accessibilityRole="header"
+        style={[type.titleLarge, { color: colors.onSurface }]}
+      >
         {title}
       </Text>
       {hint !== undefined && (
@@ -346,6 +522,13 @@ function ScanAgainButton({ variant }: { variant: 'filled' | 'outlined' }) {
   return (
     <Button variant={variant} label={t('pay.scanAgain')} onPress={() => router.replace('/scan')} />
   );
+}
+
+/** Home, replacing the pay screen: Back from home must not lead into a finished payment. */
+function HomeButton() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  return <Button label={t('pay.done')} onPress={() => router.replace('/')} />;
 }
 
 const styles = StyleSheet.create({

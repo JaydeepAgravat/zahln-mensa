@@ -112,7 +112,28 @@
     "pay": "{{amount}} bezahlen",
     "paused": "Zahlungen sind gerade pausiert",
     "pausedHint": "Dir wurde nichts abgebucht. Versuch es in ein paar Minuten noch mal.",
-    "notWired": "Bezahlen ist noch nicht angeschlossen (F6)."
+    "confirm": {
+      "prompt": "Bestätige deine Zahlung",
+      "noLockTitle": "Keine Displaysperre eingerichtet: hier bestätigen",
+      "noLockHint": "Dieses Handy hat keinen Fingerabdruck, kein Gesicht und keine PIN, deshalb fragen wir dich hier. Richte eine Displaysperre ein, damit niemand sonst mit deinem Handy bezahlen kann.",
+      "button": "Zahlung bestätigen"
+    },
+    "sending": "Deine Zahlung wird gesendet …",
+    "retrying": "Neuer Versuch ({{attempt}}/{{max}})",
+    "checkingAmount": "Betrag: {{amount}}",
+    "paid": "Bezahlt",
+    "paidHint": "{{amount}} · Du kannst diesen Bildschirm an der Kasse zeigen.",
+    "declined": "Zahlung abgelehnt",
+    "declinedHint": "Dir wurde nichts abgebucht. Versuch es noch mal oder frag an der Kasse.",
+    "bug": "Diese Zahlung wurde abgelehnt ({{code}})",
+    "bugHint": "Bei uns ist etwas schiefgelaufen. Mit diesem Versuch wurde nichts abgebucht. Scanne den QR-Code noch mal, um neu anzufangen.",
+    "leave": {
+      "title": "Zahlung läuft",
+      "body": "Wir prüfen noch, ob deine Zahlung durchgegangen ist. Wenn du gehst, entscheidet der Server trotzdem, und du findest sie im Verlauf.",
+      "stay": "Bleiben",
+      "leave": "Gehen"
+    },
+    "done": "Fertig"
   },
   "update": {
     "title": "Update nötig",

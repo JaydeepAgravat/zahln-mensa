@@ -8,7 +8,13 @@
 // and lets Vitest check every case in Node without rendering anything.
 
 import { isApiRequestError } from '@mensa/api';
-import { assertNever, type OrderRead, type PayIntentState } from '@mensa/domain';
+import {
+  assertNever,
+  type Cents,
+  type OrderRead,
+  type PayFailReason,
+  type PayIntentState,
+} from '@mensa/domain';
 import type { ConfigGate } from './configGate';
 
 /** The order query, as far as the screen cares. */
@@ -45,14 +51,25 @@ export type PayScreen =
   | { kind: 'cannotPay' }
   /** This app is older than the server's minAppVersion: the update screen. */
   | { kind: 'updateRequired' }
-  /** `payTapped`: the student tapped Pay; F6 opens the biometric prompt here. */
+  /** `payTapped`: the student tapped Pay; the device prompt (or our own confirm) is open. */
   | { kind: 'review'; order: OrderRead; payTapped: boolean; payButton: PayButton }
   | { kind: 'orderBusy' }
   | { kind: 'expired' }
   | { kind: 'alreadyPaid' }
+  /** The POST is out. `attempt` > 1: the server said "not now" before and we try again. */
+  | { kind: 'sending'; attempt: number }
+  /** The outcome is not known yet: yellow, never green or red. */
+  | { kind: 'checking'; amountCents: Cents }
+  /** The server confirmed OUR payment. The only screen that ever says "Paid". */
+  | { kind: 'paid'; amountCents: Cents }
+  | { kind: 'declined'; amountCents: Cents }
+  /** The pay POST answered 503 payments_disabled: ZAHLN switched payments off. */
+  | { kind: 'paused' }
+  /** 422 idempotency_mismatch: our key was reused with another body. A bug on our side. */
+  | { kind: 'bug'; code: string }
   | { kind: 'failed'; code: string }
-  /** Sending, checking, the result, signed out: reachable only once F6 sends payments. */
-  | { kind: 'notWiredYet' };
+  /** Signed out or too old mid-flow: usePayIntent is navigating away; show nothing new. */
+  | { kind: 'leaving' };
 
 /** Decides what the pay screen shows. */
 export function toScreenState(
@@ -84,18 +101,42 @@ export function toScreenState(
     case 'expired':
       return { kind: 'expired' };
     case 'failed':
-      // In F5 only one road leads here: the first read found the order already paid.
-      return state.reason === 'order_already_paid'
-        ? { kind: 'alreadyPaid' }
-        : { kind: 'failed', code: state.code };
+      return failedScreen(state.reason, state.code);
     case 'submitting':
+      return { kind: 'sending', attempt: state.attempt };
     case 'checking':
+      return { kind: 'checking', amountCents: state.intent.amountCents };
+    // Green only here: the reducer reaches `confirmed` only from a server read of OUR payment
+    // that says confirmed (PLAN 4.1). The amount is the one we sent, from the intent.
     case 'confirmed':
+      return { kind: 'paid', amountCents: state.payment.amountCents };
     case 'declined':
+      return { kind: 'declined', amountCents: state.payment.amountCents };
     case 'blocked':
-      return { kind: 'notWiredYet' };
+      return { kind: 'leaving' };
     default:
       return assertNever(state);
+  }
+}
+
+/** A `failed` state's screen, by reason. */
+function failedScreen(reason: PayFailReason, code: string): PayScreen {
+  switch (reason) {
+    // Found paid on the first read, or our POST was refused because someone else paid first.
+    case 'order_already_paid':
+      return { kind: 'alreadyPaid' };
+    case 'payments_disabled':
+      return { kind: 'paused' };
+    case 'idempotency_mismatch':
+      return { kind: 'bug', code };
+    // Not found, forbidden, invalid request, a code we have never seen: show the raw code.
+    case 'not_found':
+    case 'forbidden':
+    case 'invalid_request':
+    case 'unknown':
+      return { kind: 'failed', code };
+    default:
+      return assertNever(reason);
   }
 }
 

@@ -59,6 +59,14 @@ const config: ExpoConfig = {
       },
     ],
     [
+      // The confirm step before paying. On iOS it writes NSFaceIDUsageDescription (without it
+      // iOS refuses Face ID and the prompt falls back to the passcode); on Android it adds the
+      // USE_BIOMETRIC permission. No other native module of F6 needs a config plugin: MMKV,
+      // expo-crypto and expo-haptics are linked by autolinking alone.
+      'expo-local-authentication',
+      { faceIDPermission: 'Allow $(PRODUCT_NAME) to use Face ID to confirm payments.' },
+    ],
+    [
       'expo-splash-screen',
       { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: SURFACE },
     ],

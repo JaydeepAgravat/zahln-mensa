@@ -1,0 +1,46 @@
+// The app's on-device storage, opened once at start: the MMKV instance and the IntentStore
+// on top of it. app/_layout.tsx calls prepareStorage() and shows the start screen until it
+// has finished; every screen after that reads intentStore() synchronously.
+//
+// If SecureStore cannot be used (it happens on some broken Keystores), the app still runs,
+// but with storage in memory only: paying works, only "resume after a kill" and the saved
+// language are lost for this run. Refusing to start would be worse for the student at the till.
+import type { MMKV } from 'react-native-mmkv';
+import { mmkvIntentStore, type IntentStore } from './intentStore';
+import { memoryKeyValue, type KeyValueStorage } from './keyValue';
+import { openEncryptedMmkv } from './mmkv';
+
+let mmkv: MMKV | null = null;
+let keyValue: KeyValueStorage = memoryKeyValue();
+let intents: IntentStore = mmkvIntentStore(keyValue);
+let preparing: Promise<void> | null = null;
+
+async function open(): Promise<void> {
+  try {
+    mmkv = await openEncryptedMmkv();
+    keyValue = mmkv;
+    intents = mmkvIntentStore(mmkv);
+  } catch (error) {
+    console.warn('Storage could not be opened; keeping data in memory for this run.', error);
+  }
+}
+
+/** Opens the storage. Safe to call more than once: later calls get the first call's promise. */
+export function prepareStorage(): Promise<void> {
+  return (preparing ??= open());
+}
+
+/** The pay intent store. Call after prepareStorage() has finished. */
+export function intentStore(): IntentStore {
+  return intents;
+}
+
+/** The raw key-value storage (the saved language). Call after prepareStorage(). */
+export function keyValueStorage(): KeyValueStorage {
+  return keyValue;
+}
+
+/** The MMKV instance for the Rozenite storage panel; null before start or without disk. */
+export function mmkvInstance(): MMKV | null {
+  return mmkv;
+}
