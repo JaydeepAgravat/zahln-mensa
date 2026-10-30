@@ -82,6 +82,11 @@ export function usePayIntent(orderId: string) {
     ...orderQuery(api, orderId),
     refetchInterval: (polled: PolledQuery) =>
       orderPollMs(state, polled.state.dataUpdateCount + polled.state.errorUpdateCount),
+    // Not gated on TanStack's focus flag (see useAppFocus in app/_layout.tsx): Android reported
+    // "background" for an overlay (the dev menu; on a phone the biometric prompt or a permission
+    // dialog) and never "active" again, which froze every poll of a payment in flight. Money
+    // beats battery here: these polls run until the reducer is final, foreground or not.
+    refetchIntervalInBackground: true,
   });
 
   // The fields the reducer reads, or null when this account has no price for the order.
@@ -113,6 +118,8 @@ export function usePayIntent(orderId: string) {
       ...paymentQuery(api, paymentId),
       refetchInterval: (polled: PolledQuery) =>
         pollDelayMs(polled.state.dataUpdateCount + polled.state.errorUpdateCount + 1),
+      // Same reason as the order query above: a false "background" must not stop this poll.
+      refetchIntervalInBackground: true,
     })),
   });
   const payment = paymentPolls[0];
