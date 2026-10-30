@@ -44,5 +44,28 @@
     "hint": "Keep this screen open or check History later.",
     "continueInHistory": "Continue in History",
     "keepWaiting": "Keep waiting"
+  },
+  "session": {
+    "restoring": "Signing you in…",
+    "signedInAs": "Signed in as {{username}}",
+    "role": "Role: {{role}}",
+    "signOut": "Sign out"
+  },
+  "pickUser": {
+    "title": "Who is paying?",
+    "subtitle": "Choose a test account on ZAHLN's test server.",
+    "signingIn": "Signing in…",
+    "error": {
+      "wrongCredentials": "Wrong username or password.",
+      "offline": "No connection. Check your internet and try again.",
+      "problem": "Sign-in failed ({{code}})."
+    }
+  },
+  "role": {
+    "student": "Student",
+    "staff": "Staff",
+    "guest": "Guest",
+    "cashier": "Cashier",
+    "finance": "Finance"
   }
 }

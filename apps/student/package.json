@@ -9,11 +9,14 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "vitest run --dir src"
   },
   "dependencies": {
     "@expo/metro-runtime": "catalog:",
     "@expo/vector-icons": "catalog:",
+    "@mensa/api": "workspace:*",
+    "@mensa/domain": "workspace:*",
     "@mensa/i18n": "workspace:*",
     "@mensa/tokens": "workspace:*",
     "@tanstack/react-query": "catalog:",
@@ -24,6 +27,7 @@
     "expo-linking": "catalog:",
     "expo-localization": "catalog:",
     "expo-router": "catalog:",
+    "expo-secure-store": "catalog:",
     "expo-splash-screen": "catalog:",
     "expo-status-bar": "catalog:",
     "react": "catalog:",
@@ -44,7 +48,9 @@
     "@types/react": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "expo": {
     "install": {

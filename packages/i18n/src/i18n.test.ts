@@ -121,6 +121,23 @@ describe('createI18n', () => {
     expect(b.t('common.cancel')).toBe('Cancel');
   });
 
+  it('fills {{placeholders}} in both languages', async () => {
+    const i18n = createI18n({ preferredLanguages: ['en'] });
+    expect(i18n.t('session.signedInAs', { username: 'student' })).toBe('Signed in as student');
+    await i18n.changeLanguage('de');
+    expect(i18n.t('session.signedInAs', { username: 'student' })).toBe('Angemeldet als student');
+  });
+
+  it('uses the same placeholders in German and English', () => {
+    const placeholders = (text: unknown) =>
+      String(text)
+        .match(/\{\{\w+\}\}/g)
+        ?.sort() ?? [];
+    for (const [key, english] of enKeys) {
+      expect(placeholders(deKeys.get(key)), key).toEqual(placeholders(english));
+    }
+  });
+
   it('rejects unknown keys at compile time', () => {
     const i18n = createI18n({ preferredLanguages: ['en'] });
     // @ts-expect-error: a typo in a key does not compile (typed keys via CustomTypeOptions).

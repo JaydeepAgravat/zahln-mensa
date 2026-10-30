@@ -233,6 +233,9 @@ catalogs:
     expo-router:
       specifier: 58.0.28
       version: 58.0.28
+    expo-secure-store:
+      specifier: 58.0.2
+      version: 58.0.2
     expo-splash-screen:
       specifier: 58.0.12
       version: 58.0.12
@@ -317,6 +320,12 @@ importers:
       '@expo/vector-icons':
         specifier: 'catalog:'
         version: 15.1.1(expo-font@58.0.11(expo@58.0.21)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
+      '@mensa/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@mensa/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@mensa/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -347,6 +356,9 @@ importers:
       expo-router:
         specifier: 'catalog:'
         version: 58.0.28(8938f911e5e2196e49f4725d3af21327)
+      expo-secure-store:
+        specifier: 'catalog:'
+        version: 58.0.2(expo@58.0.21)
       expo-splash-screen:
         specifier: 'catalog:'
         version: 58.0.12(expo@58.0.21)(supports-color@10.2.2)(typescript@5.9.3)
@@ -380,7 +392,7 @@ importers:
         version: 2.5.0(expo@58.0.21)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)
       '@rozenite/metro':
         specifier: 'catalog:'
-        version: 2.5.0(@types/react@19.3.0)(supports-color@10.2.2)
+        version: 2.5.0(@types/react@19.3.0)(supports-color@10.2.2)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2)))
       '@rozenite/network-activity-plugin':
         specifier: 'catalog:'
         version: 2.5.0(@types/react@19.3.0)(expo@58.0.21)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -389,7 +401,7 @@ importers:
         version: 2.5.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react-native-performance@7.0.0(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2)))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@rozenite/storage-plugin':
         specifier: 'catalog:'
-        version: 2.5.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
+        version: 2.5.0(@types/react@19.3.0)(expo-secure-store@58.0.2(expo@58.0.21))(react-dom@19.3.0(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
       '@rozenite/tanstack-query-plugin':
         specifier: 'catalog:'
         version: 2.5.0(@tanstack/react-query@5.105.0(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -405,6 +417,12 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.3.5(@types/node@24.19.2)(terser@5.51.2)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2))
 
   packages/api:
     dependencies:
@@ -2661,6 +2679,11 @@ packages:
         optional: true
       react-server-dom-webpack:
         optional: true
+
+  expo-secure-store@58.0.2:
+    resolution: {integrity: sha512-VupWWEuQF6IiQ06McSymtn7/tehs8ifThhFwAU4UK8poomZcaa2S0UVt/y7G2XozBdkI3xpiPSx+r0pS2zsuYQ==}
+    peerDependencies:
+      expo: '*'
 
   expo-server@58.0.6:
     resolution: {integrity: sha512-6DBlSZwxk3J0y1j2s4XebAWNiwGaMp32NcWX7b2kJC2+EFf1g+pCcVmx8ylawt2tyLmbDHswm4MHOfrd4bqfvA==}
@@ -5837,11 +5860,11 @@ snapshots:
       '@rozenite/tools': 2.5.0
       tslib: 2.8.1
 
-  '@rozenite/app@2.5.0(@types/react@19.3.0)':
+  '@rozenite/app@2.5.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2)))':
     dependencies:
       '@rozenite/agent-shared': 2.5.0
       '@rozenite/plugin-bridge': 2.5.0(react@19.3.0)
-      '@rozenite/shell': 2.5.0(@types/react@19.3.0)
+      '@rozenite/shell': 2.5.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2)))
       '@rozenite/tools': 2.5.0
       '@rozenite/ui': 2.5.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
@@ -5863,9 +5886,9 @@ snapshots:
       - expo
       - supports-color
 
-  '@rozenite/metro@2.5.0(@types/react@19.3.0)(supports-color@10.2.2)':
+  '@rozenite/metro@2.5.0(@types/react@19.3.0)(supports-color@10.2.2)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2)))':
     dependencies:
-      '@rozenite/middleware': 2.5.0(@types/react@19.3.0)(supports-color@10.2.2)
+      '@rozenite/middleware': 2.5.0(@types/react@19.3.0)(supports-color@10.2.2)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2)))
       '@rozenite/runtime': 2.5.0
       '@rozenite/tools': 2.5.0
       tslib: 2.8.1
@@ -5878,12 +5901,12 @@ snapshots:
       - utf-8-validate
       - vitest
 
-  '@rozenite/middleware@2.5.0(@types/react@19.3.0)(supports-color@10.2.2)':
+  '@rozenite/middleware@2.5.0(@types/react@19.3.0)(supports-color@10.2.2)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2)))':
     dependencies:
       '@rozenite/agent-shared': 2.5.0
-      '@rozenite/app': 2.5.0(@types/react@19.3.0)
+      '@rozenite/app': 2.5.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2)))
       '@rozenite/runtime': 2.5.0
-      '@rozenite/shell': 2.5.0(@types/react@19.3.0)
+      '@rozenite/shell': 2.5.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2)))
       '@rozenite/tools': 2.5.0
       express: 5.3.0(supports-color@10.2.2)
       semver: 7.8.5
@@ -5938,19 +5961,21 @@ snapshots:
       '@rozenite/tools': 2.5.0
       tslib: 2.8.1
 
-  '@rozenite/shell@2.5.0(@types/react@19.3.0)':
+  '@rozenite/shell@2.5.0(@types/react@19.3.0)(vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2)))':
     dependencies:
       '@rozenite/plugin-bridge': 2.5.0(react@19.3.0)
       '@rozenite/ui': 2.5.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       lucide-react: 0.263.1(react@19.3.0)
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
+    optionalDependencies:
+      vitest: 5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(terser@5.51.2))
     transitivePeerDependencies:
       - '@date-fns/tz'
       - '@types/react'
       - date-fns
 
-  '@rozenite/storage-plugin@2.5.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)':
+  '@rozenite/storage-plugin@2.5.0(@types/react@19.3.0)(expo-secure-store@58.0.2(expo@58.0.21))(react-dom@19.3.0(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)':
     dependencies:
       '@rozenite/agent-bridge': 2.5.0(react@19.3.0)
       '@rozenite/agent-shared': 2.5.0
@@ -5958,6 +5983,8 @@ snapshots:
       '@rozenite/ui': 2.5.0(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2)
+    optionalDependencies:
+      expo-secure-store: 58.0.2(expo@58.0.21)
     transitivePeerDependencies:
       - '@date-fns/tz'
       - '@types/react'
@@ -6917,6 +6944,10 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+
+  expo-secure-store@58.0.2(expo@58.0.21):
+    dependencies:
+      expo: 58.0.21(@babel/core@7.29.7(supports-color@10.2.2))(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.15)(expo-router@58.0.28)(react-dom@19.3.0(react@19.3.0))(react-native-worklets@0.13.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2))(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.0)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)(typescript@5.9.3)
 
   expo-server@58.0.6: {}
 

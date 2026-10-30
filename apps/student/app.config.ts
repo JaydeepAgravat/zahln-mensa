@@ -50,6 +50,14 @@ const config: ExpoConfig = {
       { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: SURFACE },
     ],
   ],
+  // Read at runtime through expo-constants (src/config.ts). Neither value is a secret: the
+  // candidate id is sent in a header on every request and ships inside the APK anyway; it only
+  // tells ZAHLN's server which sandbox (ours) a request belongs to. EXPO_PUBLIC_API_URL, when set
+  // in the shell that starts Metro, points the app at another server (e.g. a local mock).
+  extra: {
+    apiBaseUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://dev.zahln.de',
+    candidateId: 'c_d5dd98b5da',
+  },
   experiments: {
     // Expo Router generates types for every route, so <Link href="/histroy"> fails to compile.
     typedRoutes: true,

@@ -44,5 +44,28 @@
     "hint": "Lass diesen Bildschirm offen oder schau später im Verlauf nach.",
     "continueInHistory": "Im Verlauf weiter",
     "keepWaiting": "Weiter warten"
+  },
+  "session": {
+    "restoring": "Du wirst angemeldet …",
+    "signedInAs": "Angemeldet als {{username}}",
+    "role": "Rolle: {{role}}",
+    "signOut": "Abmelden"
+  },
+  "pickUser": {
+    "title": "Wer bezahlt?",
+    "subtitle": "Wähle ein Testkonto auf dem ZAHLN-Testserver.",
+    "signingIn": "Anmeldung läuft …",
+    "error": {
+      "wrongCredentials": "Benutzername oder Passwort stimmt nicht.",
+      "offline": "Keine Verbindung. Prüf dein Internet und versuch es noch mal.",
+      "problem": "Anmeldung fehlgeschlagen ({{code}})."
+    }
+  },
+  "role": {
+    "student": "Student:in",
+    "staff": "Mitarbeiter:in",
+    "guest": "Gast",
+    "cashier": "Kassierer:in",
+    "finance": "Finanzen"
   }
 }
