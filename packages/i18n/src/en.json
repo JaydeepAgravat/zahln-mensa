@@ -82,10 +82,35 @@
   },
   "pay": {
     "title": "Pay",
-    "order": "Order {{orderId}}",
-    "comingNext": "Checking the order and paying come in the next step.",
     "invalid": "This link has no valid order code.",
-    "scanAgain": "Scan again"
+    "scanAgain": "Scan again",
+    "loading": "Loading order…",
+    "notFound": "Order not found",
+    "notFoundHint": "Check the code or scan the QR code again.",
+    "loadFailed": "Couldn't load the order",
+    "loadFailedHint": "Check your connection and try again.",
+    "cannotPay": "This account can't pay this order",
+    "cannotPayHint": "Only student, staff and guest accounts can pay. Sign in with one of them.",
+    "busy": "Someone is paying this order",
+    "busyHint": "This screen updates by itself when they're done.",
+    "expired": "Order expired",
+    "expiredHint": "Ask the cashier for a new QR code.",
+    "alreadyPaid": "This order is already paid",
+    "alreadyPaidHint": "There's nothing left to pay. Ask the cashier if you're not sure.",
+    "failed": "Something went wrong ({{code}})",
+    "place": "{{mensa}} · {{till}}",
+    "items": "Your order",
+    "item": "{{quantity}} × {{name}}",
+    "yourPrice": "Your price ({{group}})",
+    "timeLeft": "{{time}} left",
+    "timeLeftA11y": "Time left to pay: {{time}}",
+    "phase": {
+      "lastMinute": "Less than a minute left to pay.",
+      "tooLate": "Too little time left to pay. Ask the cashier for a new QR code.",
+      "over": "The order has expired. Ask the cashier for a new QR code."
+    },
+    "pay": "Pay {{amount}}",
+    "notWired": "Paying isn't wired up yet (F6)."
   },
   "role": {
     "student": "Student",

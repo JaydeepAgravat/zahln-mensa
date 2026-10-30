@@ -82,10 +82,35 @@
   },
   "pay": {
     "title": "Bezahlen",
-    "order": "Bestellung {{orderId}}",
-    "comingNext": "Bestellung prüfen und bezahlen kommt im nächsten Schritt.",
     "invalid": "Dieser Link enthält keinen gültigen Bestellcode.",
-    "scanAgain": "Erneut scannen"
+    "scanAgain": "Erneut scannen",
+    "loading": "Bestellung wird geladen …",
+    "notFound": "Bestellung nicht gefunden",
+    "notFoundHint": "Prüf den Code oder scanne den QR-Code noch mal.",
+    "loadFailed": "Bestellung konnte nicht geladen werden",
+    "loadFailedHint": "Prüf deine Verbindung und versuch es noch mal.",
+    "cannotPay": "Mit diesem Konto kannst du diese Bestellung nicht bezahlen",
+    "cannotPayHint": "Nur Konten für Studierende, Mitarbeitende und Gäste können bezahlen. Melde dich mit einem davon an.",
+    "busy": "Jemand bezahlt gerade diese Bestellung",
+    "busyHint": "Dieser Bildschirm aktualisiert sich von selbst, sobald das erledigt ist.",
+    "expired": "Bestellung abgelaufen",
+    "expiredHint": "Bitte an der Kasse um einen neuen QR-Code.",
+    "alreadyPaid": "Diese Bestellung ist schon bezahlt",
+    "alreadyPaidHint": "Hier gibt es nichts mehr zu bezahlen. Frag an der Kasse nach, wenn du unsicher bist.",
+    "failed": "Etwas ist schiefgelaufen ({{code}})",
+    "place": "{{mensa}} · {{till}}",
+    "items": "Deine Bestellung",
+    "item": "{{quantity}} × {{name}}",
+    "yourPrice": "Dein Preis ({{group}})",
+    "timeLeft": "noch {{time}}",
+    "timeLeftA11y": "Zeit zum Bezahlen: noch {{time}}",
+    "phase": {
+      "lastMinute": "Weniger als eine Minute zum Bezahlen.",
+      "tooLate": "Zu wenig Zeit zum Bezahlen. Bitte an der Kasse um einen neuen QR-Code.",
+      "over": "Die Bestellung ist abgelaufen. Bitte an der Kasse um einen neuen QR-Code."
+    },
+    "pay": "{{amount}} bezahlen",
+    "notWired": "Bezahlen ist noch nicht angeschlossen (F6)."
   },
   "role": {
     "student": "Student:in",
