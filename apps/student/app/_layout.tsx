@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useDevtools } from '@/devtools/useDevtools';
 import { ThemeProvider, useTheme } from '@/theme';
 
 // One cache for the whole app, created once (outside render, so a re-render keeps it).
@@ -13,6 +14,8 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  // Rozenite's DevTools panels in a `dev:rozenite` session; does nothing otherwise.
+  useDevtools(queryClient);
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>

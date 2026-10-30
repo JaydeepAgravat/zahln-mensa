@@ -7,6 +7,13 @@ packages:
 allowBuilds:
   lefthook: false
 
+# One React for the whole tree. Rozenite's DevTools web page (@rozenite/app, shell, ui) ships
+# prebuilt but declares react 19.2.3 exactly; expo-doctor then reports a second React next to the
+# app's. Forcing the catalog's React everywhere removes it; the prebuilt page does not change.
+overrides:
+  react: 'catalog:'
+  react-dom: 'catalog:'
+
 # One exact version per dependency for the whole repo.
 # Expo packages (expo-*, @expo/*, react, react-dom, react-native, react-native-*) are the versions
 # `expo install --check` wants for SDK 58; React must be exactly the one React Native was built with.
@@ -15,6 +22,12 @@ catalog:
   '@expo/metro-runtime': 58.0.15
   '@expo/vector-icons': 15.1.1
   '@material/material-color-utilities': 0.3.0
+  '@rozenite/expo-atlas-plugin': 2.5.0
+  '@rozenite/metro': 2.5.0
+  '@rozenite/network-activity-plugin': 2.5.0
+  '@rozenite/performance-monitor-plugin': 2.5.0
+  '@rozenite/storage-plugin': 2.5.0
+  '@rozenite/tanstack-query-plugin': 2.5.0
   '@tanstack/react-query': 5.105.0
   '@types/node': 24.19.2
   '@types/react': 19.3.0
@@ -37,6 +50,7 @@ catalog:
   react: 19.3.0
   react-dom: 19.3.0
   react-native: 0.88.1
+  react-native-performance: 7.0.0
   react-native-safe-area-context: 5.10.1
   react-native-screens: 4.30.1
   turbo: 2.11.10

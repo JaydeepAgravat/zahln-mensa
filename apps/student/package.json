@@ -5,6 +5,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start --dev-client",
+    "dev:rozenite": "WITH_ROZENITE=true expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc -p tsconfig.json",
@@ -26,11 +27,18 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-native": "catalog:",
+    "react-native-performance": "catalog:",
     "react-native-safe-area-context": "catalog:",
     "react-native-screens": "catalog:"
   },
   "devDependencies": {
     "@mensa/config": "workspace:*",
+    "@rozenite/expo-atlas-plugin": "catalog:",
+    "@rozenite/metro": "catalog:",
+    "@rozenite/network-activity-plugin": "catalog:",
+    "@rozenite/performance-monitor-plugin": "catalog:",
+    "@rozenite/storage-plugin": "catalog:",
+    "@rozenite/tanstack-query-plugin": "catalog:",
     "@types/react": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-react-hooks": "catalog:",
