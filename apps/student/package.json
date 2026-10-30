@@ -21,6 +21,7 @@
     "@mensa/tokens": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "expo": "catalog:",
+    "expo-camera": "catalog:",
     "expo-constants": "catalog:",
     "expo-dev-client": "catalog:",
     "expo-font": "catalog:",

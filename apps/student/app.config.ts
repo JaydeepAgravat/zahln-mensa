@@ -46,6 +46,19 @@ const config: ExpoConfig = {
     // Builds our own development client (Expo Go cannot load our native modules later).
     'expo-dev-client',
     [
+      // The QR scanner. On iOS it writes NSCameraUsageDescription (the sentence in the system's
+      // "allow camera?" dialog; without it iOS kills the app when the camera is asked for). On
+      // Android it adds the CAMERA permission to AndroidManifest.xml.
+      'expo-camera',
+      {
+        cameraPermission: "Allow $(PRODUCT_NAME) to use the camera to scan the till's QR code.",
+        // We never record video, so no microphone: `false` leaves the iOS microphone text out and
+        // `recordAudioAndroid: false` leaves RECORD_AUDIO out (both are added by default).
+        microphonePermission: false,
+        recordAudioAndroid: false,
+      },
+    ],
+    [
       'expo-splash-screen',
       { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: SURFACE },
     ],

@@ -56,10 +56,22 @@ function ThemedStack() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.surface },
+        // For the screens that turn the header on (scan, pay): our colours, not the platform's.
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.primary,
+        headerTitleStyle: { color: colors.onSurface },
+        headerShadowVisible: false,
+        // iOS would label the back button with the previous route's name ("index"); the
+        // chevron alone is clear, and VoiceOver still reads it as "Back".
+        headerBackButtonDisplayMode: 'minimal',
       }}
     >
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="index" />
+        {/* A native header gives scan and pay a back button and a title that screen readers
+            announce as a heading; each screen sets its own (translated) title. */}
+        <Stack.Screen name="scan" options={{ headerShown: true }} />
+        <Stack.Screen name="pay" options={{ headerShown: true }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)/pick-user" />

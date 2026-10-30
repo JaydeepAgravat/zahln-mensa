@@ -1,7 +1,8 @@
-// Home ("/"), only reachable when signed in (see the guard in app/_layout.tsx). For now it says
-// who is signed in and offers sign out; scan, pay and history arrive in the next tasks.
+// Home ("/"), only reachable when signed in (see the guard in app/_layout.tsx). It says who is
+// signed in and starts a payment (Scan QR code); history arrives in a later task.
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTranslation } from '@mensa/i18n';
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sessionStore } from '@/api';
@@ -14,6 +15,7 @@ export default function Home() {
   const { t } = useTranslation();
   const { colors, spacing, type } = useTheme();
   const session = useSession();
+  const router = useRouter();
   // The guard only renders this screen while signed in; this check is for TypeScript, and
   // covers the one render in which sign out has happened and the guard has not yet acted.
   if (session.status !== 'signedIn') return null;
@@ -42,7 +44,9 @@ export default function Home() {
         </Text>
       </View>
       <LanguageSwitch />
-      <View style={{ alignSelf: 'stretch', paddingHorizontal: spacing.lg }}>
+      <View style={{ alignSelf: 'stretch', paddingHorizontal: spacing.lg, gap: spacing.md }}>
+        {/* push: Back from the scanner returns here. */}
+        <Button label={t('home.scan')} onPress={() => router.push('/scan')} />
         <Button
           variant="outlined"
           label={t('session.signOut')}

@@ -35,6 +35,7 @@ catalog:
   eslint-config-prettier: 10.1.8
   eslint-plugin-react-hooks: 7.1.1
   expo: 58.0.21
+  expo-camera: 58.0.14
   expo-constants: 58.0.14
   expo-dev-client: 58.0.17
   expo-font: 58.0.11

@@ -3,7 +3,8 @@
     "name": "Mensa"
   },
   "home": {
-    "tagline": "Zahle dein Essen mit einem QR-Code."
+    "tagline": "Zahle dein Essen mit einem QR-Code.",
+    "scan": "QR-Code scannen"
   },
   "language": {
     "de": "Deutsch",
@@ -60,6 +61,31 @@
       "offline": "Keine Verbindung. Prüf dein Internet und versuch es noch mal.",
       "problem": "Anmeldung fehlgeschlagen ({{code}})."
     }
+  },
+  "scan": {
+    "title": "Scannen und zahlen",
+    "instruction": "Halte die Kamera auf den QR-Code an der Kasse.",
+    "notMensaCode": "Das ist kein Mensa-Code.",
+    "cameraUnavailable": "Die Kamera ist nicht verfügbar. Gib den Code stattdessen unten ein.",
+    "permission": {
+      "deniedTitle": "Kein Kamerazugriff",
+      "deniedBody": "Mensa nutzt die Kamera nur, um den QR-Code an der Kasse zu scannen. Du kannst sie erlauben oder den Code unten eingeben.",
+      "allow": "Kamera erlauben",
+      "openSettings": "Einstellungen öffnen"
+    },
+    "typed": {
+      "label": "Oder gib den Bestellcode ein",
+      "placeholder": "ord_…",
+      "continue": "Weiter",
+      "invalid": "Der Code sieht nicht richtig aus. Er beginnt mit ord_."
+    }
+  },
+  "pay": {
+    "title": "Bezahlen",
+    "order": "Bestellung {{orderId}}",
+    "comingNext": "Bestellung prüfen und bezahlen kommt im nächsten Schritt.",
+    "invalid": "Dieser Link enthält keinen gültigen Bestellcode.",
+    "scanAgain": "Erneut scannen"
   },
   "role": {
     "student": "Student:in",
