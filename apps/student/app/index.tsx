@@ -1,11 +1,14 @@
-// Placeholder home screen ("/"). Proves the theme, the icon font and routing work; the real
-// screens (login, scan, pay, history) replace it from F3 on. English only until i18n (F2).
+// Placeholder home screen ("/"). Proves the theme, the icon font, routing and both languages
+// work; the real screens (login, scan, pay, history) replace it from F3 on.
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useTranslation } from '@mensa/i18n';
 import { StyleSheet, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { useTheme } from '@/theme';
 
 export default function Home() {
+  const { t } = useTranslation();
   const { colors, spacing, type } = useTheme();
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface, gap: spacing.lg }]}>
@@ -18,11 +21,10 @@ export default function Home() {
         importantForAccessibility="no-hide-descendants"
       />
       <Text accessibilityRole="header" style={[type.headlineSmall, { color: colors.onSurface }]}>
-        Mensa
+        {t('app.name')}
       </Text>
-      <Text style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}>
-        Pay for your meal with a QR code.
-      </Text>
+      <Text style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}>{t('home.tagline')}</Text>
+      <LanguageSwitch />
     </SafeAreaView>
   );
 }

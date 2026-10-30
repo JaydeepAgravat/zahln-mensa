@@ -14,6 +14,7 @@
   "dependencies": {
     "@expo/metro-runtime": "catalog:",
     "@expo/vector-icons": "catalog:",
+    "@mensa/i18n": "workspace:*",
     "@mensa/tokens": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "expo": "catalog:",
@@ -21,6 +22,7 @@
     "expo-dev-client": "catalog:",
     "expo-font": "catalog:",
     "expo-linking": "catalog:",
+    "expo-localization": "catalog:",
     "expo-router": "catalog:",
     "expo-splash-screen": "catalog:",
     "expo-status-bar": "catalog:",

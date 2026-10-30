@@ -1,0 +1,12 @@
+{
+  "extends": "@mensa/config/tsconfig.base.json",
+  "compilerOptions": {
+    // Load no global type packages (no @types/node, no DOM): this package runs in React Native
+    // and in the browser (dashboard), so neither Node nor browser APIs may be reachable from src/.
+    "types": [],
+    // Let tsc (and ESLint's type-aware rules) read eslint.config.js too.
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["src", "eslint.config.js"]
+}

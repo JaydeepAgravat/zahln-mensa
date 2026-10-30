@@ -1,0 +1,48 @@
+{
+  "app": {
+    "name": "Mensa"
+  },
+  "home": {
+    "tagline": "Zahle dein Essen mit einem QR-Code."
+  },
+  "language": {
+    "de": "Deutsch",
+    "en": "English",
+    "switch": "Sprache"
+  },
+  "common": {
+    "ok": "OK",
+    "cancel": "Abbrechen",
+    "retry": "Erneut versuchen",
+    "back": "Zurück",
+    "loading": "Lädt …"
+  },
+  "status": {
+    "order": {
+      "open": "Offen",
+      "paying": "Wird bezahlt",
+      "paid": "Bezahlt",
+      "expired": "Abgelaufen"
+    },
+    "payment": {
+      "pending": "Ausstehend",
+      "confirmed": "Bestätigt",
+      "declined": "Abgelehnt"
+    },
+    "refund": {
+      "pending": "Ausstehend",
+      "completed": "Erstattet",
+      "failed": "Fehlgeschlagen"
+    },
+    "checking": {
+      "checking": "Deine Zahlung wird geprüft …",
+      "taking_longer": "Dauert länger als üblich",
+      "still_checking": "Wird noch geprüft"
+    }
+  },
+  "checking": {
+    "hint": "Lass diesen Bildschirm offen oder schau später im Verlauf nach.",
+    "continueInHistory": "Im Verlauf weiter",
+    "keepWaiting": "Weiter warten"
+  }
+}
