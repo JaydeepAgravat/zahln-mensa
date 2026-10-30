@@ -152,6 +152,7 @@ function ThemedStack({ storageReady }: { storageReady: boolean }) {
         <Stack.Screen name="scan" options={{ headerShown: true }} />
         <Stack.Screen name="pay" options={{ headerShown: true }} />
         <Stack.Screen name="history/index" options={{ headerShown: true }} />
+        <Stack.Screen name="history/[id]" options={{ headerShown: true }} />
         {/* Full screen, no header: the only way on is its "Back to home" button. */}
         <Stack.Screen name="update-required" />
       </Stack.Protected>

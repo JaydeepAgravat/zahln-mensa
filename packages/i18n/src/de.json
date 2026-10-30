@@ -59,7 +59,29 @@
     "loadFailedHint": "Prüf deine Verbindung und versuch es noch mal.",
     "refreshFailed": "Aktualisieren hat nicht geklappt. Du siehst deine Zahlungen vom {{time}}.",
     "loadingMore": "Weitere Zahlungen werden geladen",
-    "row": "{{status}}, {{amount}}, {{mensa}}, {{date}}"
+    "row": "{{status}}, {{amount}}, {{mensa}}, {{date}}",
+    "rowHint": "Öffnet die Details"
+  },
+  "detail": {
+    "title": "Zahlung",
+    "refunded": "Erstattet: {{amount}}",
+    "refunds": "Erstattungen",
+    "refundReason": "Grund: {{reason}}",
+    "timeline": "Ablauf",
+    "event": {
+      "payment_created": "Zahlung gestartet",
+      "payment_confirmed": "Zahlung bestätigt",
+      "payment_declined": "Zahlung abgelehnt",
+      "refund_requested": "Erstattung angefragt",
+      "refund_completed": "Erstattung abgeschlossen",
+      "refund_failed": "Erstattung fehlgeschlagen"
+    },
+    "eventAmount": "{{label}} · {{amount}}",
+    "notFound": "Zahlung nicht gefunden",
+    "notFoundHint": "Es gibt sie nicht, oder sie gehört zu einem anderen Konto.",
+    "loadFailed": "Diese Zahlung konnte nicht geladen werden",
+    "loadFailedHint": "Prüf deine Verbindung und versuch es noch mal.",
+    "backToHistory": "Zurück zum Verlauf"
   },
   "session": {
     "restoring": "Du wirst angemeldet …",

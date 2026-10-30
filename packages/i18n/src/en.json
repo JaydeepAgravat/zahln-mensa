@@ -59,7 +59,29 @@
     "loadFailedHint": "Check your connection and try again.",
     "refreshFailed": "Couldn't refresh. Showing your payments from {{time}}.",
     "loadingMore": "Loading more payments",
-    "row": "{{status}}, {{amount}}, {{mensa}}, {{date}}"
+    "row": "{{status}}, {{amount}}, {{mensa}}, {{date}}",
+    "rowHint": "Opens the details"
+  },
+  "detail": {
+    "title": "Payment",
+    "refunded": "Refunded: {{amount}}",
+    "refunds": "Refunds",
+    "refundReason": "Reason: {{reason}}",
+    "timeline": "Timeline",
+    "event": {
+      "payment_created": "Payment started",
+      "payment_confirmed": "Payment confirmed",
+      "payment_declined": "Payment declined",
+      "refund_requested": "Refund requested",
+      "refund_completed": "Refund completed",
+      "refund_failed": "Refund failed"
+    },
+    "eventAmount": "{{label}} · {{amount}}",
+    "notFound": "Payment not found",
+    "notFoundHint": "It doesn't exist, or it belongs to another account.",
+    "loadFailed": "Couldn't load this payment",
+    "loadFailedHint": "Check your connection and try again.",
+    "backToHistory": "Back to History"
   },
   "session": {
     "restoring": "Signing you in…",

@@ -5,7 +5,7 @@ import { formatCents } from '@mensa/domain';
 import { moneyLocaleFor, useTranslation, type Language } from '@mensa/i18n';
 import { paymentStatus } from '@mensa/tokens';
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusChip } from '@/components/StatusChip';
 import { formatDateTime } from '@/format/dateTime';
 import { useTheme } from '@/theme';
@@ -31,6 +31,8 @@ interface PaymentRowProps {
   row: HistoryRow;
   language: Language;
   height: number;
+  /** Opens the payment's detail. Must be the same function every render, or memo is useless. */
+  onPress: (paymentId: string) => void;
 }
 
 /**
@@ -39,7 +41,12 @@ interface PaymentRowProps {
  * data changed. That works because the data keeps unchanged rows as the same objects
  * (replaceEqualDeep in useHistory).
  */
-export const PaymentRow = memo(function PaymentRow({ row, language, height }: PaymentRowProps) {
+export const PaymentRow = memo(function PaymentRow({
+  row,
+  language,
+  height,
+  onPress,
+}: PaymentRowProps) {
   const { t } = useTranslation();
   const { colors, spacing, type } = useTheme();
   const status = paymentStatus[row.status];
@@ -47,18 +54,21 @@ export const PaymentRow = memo(function PaymentRow({ row, language, height }: Pa
   const date = formatDateTime(row.createdAt, language);
 
   return (
-    <View
-      // One element for screen readers: "Confirmed, €8.20, Mensa am Campus, 30 Oct 2026, 09:36"
-      // instead of four separate stops per payment.
-      accessible
+    <Pressable
+      // One element for screen readers: "Confirmed, €8.20, Mensa am Campus, 30 Oct 2026, 09:36,
+      // button" instead of four separate stops per payment.
+      accessibilityRole="button"
       accessibilityLabel={t('history.row', {
         status: t(status.labelKey),
         amount,
         mensa: row.mensa.name,
         date,
       })}
-      style={[
+      accessibilityHint={t('history.rowHint')}
+      onPress={() => onPress(row.id)}
+      style={({ pressed }) => [
         styles.row,
+        pressed && { backgroundColor: colors.surfaceVariant },
         {
           // A fixed height, not minHeight: getItemLayout promises the list this exact number.
           height,
@@ -84,7 +94,7 @@ export const PaymentRow = memo(function PaymentRow({ row, language, height }: Pa
       <Text numberOfLines={1} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
         {`${date} · ${row.mensa.name}`}
       </Text>
-    </View>
+    </Pressable>
   );
 });
 

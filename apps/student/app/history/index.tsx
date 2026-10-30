@@ -70,9 +70,15 @@ function HistoryList({ username }: { username: string }) {
     }),
     [height],
   );
+  const openPayment = useCallback(
+    (paymentId: string) => router.push(`/history/${encodeURIComponent(paymentId)}`),
+    [router],
+  );
   const renderItem = useCallback<ListRenderItem<HistoryRow>>(
-    ({ item }) => <PaymentRow row={item} language={language} height={height} />,
-    [language, height],
+    ({ item }) => (
+      <PaymentRow row={item} language={language} height={height} onPress={openPayment} />
+    ),
+    [language, height, openPayment],
   );
 
   // Pull to refresh shows its spinner only for a pull, not for the polls in the background.
