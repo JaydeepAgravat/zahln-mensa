@@ -83,6 +83,27 @@ describe('signOut', () => {
     expect(store.getToken()).toBeNull();
     expect(await credentials.getUsername()).toBeNull();
   });
+
+  it('tells the app once, after the state is already signed out', async () => {
+    const fake = createFakeFetch(json(201, session('tok_1')));
+    const seen: string[] = [];
+    const store = createSessionStore({
+      loginApi: createApi({
+        baseUrl: 'https://api.test',
+        candidateId: 'c_test',
+        appVersion: '1.0.0',
+        getToken: () => null,
+        fetch: fake.fetch,
+      }),
+      credentials: memoryCredentials(),
+      onSignOut: () => seen.push(store.getState().status),
+    });
+    await store.signIn('student');
+
+    await store.signOut();
+
+    expect(seen).toEqual(['signedOut']);
+  });
 });
 
 describe('restore', () => {

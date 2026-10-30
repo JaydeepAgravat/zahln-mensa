@@ -128,6 +128,27 @@ describe('createI18n', () => {
     expect(i18n.t('session.signedInAs', { username: 'student' })).toBe('Angemeldet als student');
   });
 
+  it('has both plural forms (_one, _other) for every counted text, in both languages', () => {
+    const counted = [...enKeys.keys()].filter((key) => /_(one|other)$/.test(key));
+    expect(counted.length).toBeGreaterThan(0);
+    for (const key of counted) {
+      const base = key.replace(/_(one|other)$/, '');
+      for (const keys of [enKeys, deKeys]) {
+        expect(keys.has(`${base}_one`), base).toBe(true);
+        expect(keys.has(`${base}_other`), base).toBe(true);
+      }
+    }
+  });
+
+  it('picks the plural form by count', async () => {
+    const i18n = createI18n({ preferredLanguages: ['en'] });
+    expect(i18n.t('history.checking', { count: 1 })).toBe('1 payment still being checked');
+    expect(i18n.t('history.checking', { count: 2 })).toBe('2 payments still being checked');
+    await i18n.changeLanguage('de');
+    expect(i18n.t('history.checking', { count: 1 })).toBe('1 Zahlung wird noch geprüft');
+    expect(i18n.t('history.checking', { count: 3 })).toBe('3 Zahlungen werden noch geprüft');
+  });
+
   it('uses the same placeholders in German and English', () => {
     const placeholders = (text: unknown) =>
       String(text)

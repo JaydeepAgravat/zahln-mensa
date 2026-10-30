@@ -5,6 +5,7 @@ import { createServerClock } from '@mensa/domain';
 import { config } from '@/config';
 import { installDevFaults } from '@/devtools/faults';
 import { secureStoreCredentials } from '@/session/secureStoreCredentials';
+import { historyCache } from '@/storage/appStorage';
 import { createAppApi } from './createAppApi';
 
 /** Learns the server's time from the Date header of every answer. */
@@ -18,6 +19,8 @@ export const { api, sessionStore } = createAppApi(
     clock: serverClock,
   },
   secureStoreCredentials,
+  // Signing out forgets this user's payments on the phone (see historyCache.ts).
+  () => historyCache().clear(),
 );
 
 // Dev builds only, and only when Metro was started with EXPO_PUBLIC_FAULTS (see faults.ts).

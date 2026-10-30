@@ -1,10 +1,8 @@
 // Home ("/"), only reachable when signed in (see the guard in app/_layout.tsx). It says who is
-// signed in and starts a payment (Scan QR code); history arrives in a later task.
-// `/?notice=checkLater`: the pay screen sent the student here while a payment was still being
-// checked ("Continue in History"); a short notice says where to find it.
+// signed in, starts a payment (Scan QR code) and opens the payments made so far (History).
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTranslation } from '@mensa/i18n';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sessionStore } from '@/api';
@@ -18,7 +16,6 @@ export default function Home() {
   const { colors, spacing, type } = useTheme();
   const session = useSession();
   const router = useRouter();
-  const { notice } = useLocalSearchParams<{ notice?: string }>();
   // The guard only renders this screen while signed in; this check is for TypeScript, and
   // covers the one render in which sign out has happened and the guard has not yet acted.
   if (session.status !== 'signedIn') return null;
@@ -46,28 +43,15 @@ export default function Home() {
           {t('session.role', { role: t(`role.${user.role}`) })}
         </Text>
       </View>
-      {notice === 'checkLater' && (
-        <Text
-          // Read out when it appears, so a screen reader user hears why they landed here.
-          accessibilityLiveRegion="polite"
-          style={[
-            type.bodyMedium,
-            styles.notice,
-            {
-              color: colors.onWarningContainer,
-              backgroundColor: colors.warningContainer,
-              padding: spacing.md,
-              marginHorizontal: spacing.lg,
-            },
-          ]}
-        >
-          {t('home.checkLater')}
-        </Text>
-      )}
       <LanguageSwitch />
       <View style={{ alignSelf: 'stretch', paddingHorizontal: spacing.lg, gap: spacing.md }}>
         {/* push: Back from the scanner returns here. */}
         <Button label={t('home.scan')} onPress={() => router.push('/scan')} />
+        <Button
+          variant="outlined"
+          label={t('home.history')}
+          onPress={() => router.push('/history')}
+        />
         <Button
           variant="outlined"
           label={t('session.signOut')}
@@ -81,5 +65,4 @@ export default function Home() {
 const styles = StyleSheet.create({
   screen: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   who: { alignItems: 'center' },
-  notice: { borderRadius: 12, overflow: 'hidden' },
 });

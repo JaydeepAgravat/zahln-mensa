@@ -102,11 +102,23 @@ function useResumeUnfinishedPayment(username: string | null, storageReady: boole
   }, [storageReady, navigatorReady, username, router]);
 }
 
+/**
+ * After a sign-out, drops everything TanStack holds in memory (the history pages, payments,
+ * orders): the next account to sign in on this phone must not see them, not even for the
+ * moment a refetch takes. The copy on disk is cleared by the session store (onSignOut).
+ */
+function useForgetDataOnSignOut(signedOut: boolean): void {
+  useEffect(() => {
+    if (signedOut) queryClient.clear();
+  }, [signedOut]);
+}
+
 // A separate component because useTheme() must run inside <ThemeProvider>.
 function ThemedStack({ storageReady }: { storageReady: boolean }) {
   const { colors } = useTheme();
   const session = useSession();
   useResumeUnfinishedPayment(session.status === 'signedIn' ? session.username : null, storageReady);
+  useForgetDataOnSignOut(session.status === 'signedOut');
 
   // Until restore() has decided and the storage is open, neither screen is right: showing
   // pick-user for a moment and then jumping to home would look like a glitch, and the pay
@@ -122,7 +134,8 @@ function ThemedStack({ storageReady }: { storageReady: boolean }) {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.surface },
-        // For the screens that turn the header on (scan, pay): our colours, not the platform's.
+        // For the screens that turn the header on (scan, pay, history): our colours, not the
+        // platform's.
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.primary,
         headerTitleStyle: { color: colors.onSurface },
@@ -134,10 +147,11 @@ function ThemedStack({ storageReady }: { storageReady: boolean }) {
     >
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="index" />
-        {/* A native header gives scan and pay a back button and a title that screen readers
-            announce as a heading; each screen sets its own (translated) title. */}
+        {/* A native header gives scan, pay and history a back button and a title that screen
+            readers announce as a heading; each screen sets its own (translated) title. */}
         <Stack.Screen name="scan" options={{ headerShown: true }} />
         <Stack.Screen name="pay" options={{ headerShown: true }} />
+        <Stack.Screen name="history/index" options={{ headerShown: true }} />
         {/* Full screen, no header: the only way on is its "Back to home" button. */}
         <Stack.Screen name="update-required" />
       </Stack.Protected>

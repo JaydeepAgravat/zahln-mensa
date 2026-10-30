@@ -5,7 +5,7 @@
   "home": {
     "tagline": "Zahle dein Essen mit einem QR-Code.",
     "scan": "QR-Code scannen",
-    "checkLater": "Deine letzte Zahlung wird noch geprüft. Du findest sie im Verlauf, oder öffne denselben QR-Code noch mal."
+    "history": "Verlauf"
   },
   "language": {
     "de": "Deutsch",
@@ -46,6 +46,20 @@
     "hint": "Lass diesen Bildschirm offen oder schau später im Verlauf nach.",
     "continueInHistory": "Im Verlauf weiter",
     "keepWaiting": "Weiter warten"
+  },
+  "history": {
+    "title": "Verlauf",
+    "checking_one": "{{count}} Zahlung wird noch geprüft",
+    "checking_other": "{{count}} Zahlungen werden noch geprüft",
+    "checkingOpenHint": "Öffnet die Zahlung, damit du siehst, wie sie ausgeht.",
+    "checkingWait": "Diese Liste aktualisiert sich von selbst.",
+    "empty": "Noch keine Zahlungen",
+    "emptyHint": "Scanne den QR-Code an der Kasse, um dein Essen zu bezahlen.",
+    "loadFailed": "Deine Zahlungen konnten nicht geladen werden",
+    "loadFailedHint": "Prüf deine Verbindung und versuch es noch mal.",
+    "refreshFailed": "Aktualisieren hat nicht geklappt. Du siehst deine Zahlungen vom {{time}}.",
+    "loadingMore": "Weitere Zahlungen werden geladen",
+    "row": "{{status}}, {{amount}}, {{mensa}}, {{date}}"
   },
   "session": {
     "restoring": "Du wirst angemeldet …",

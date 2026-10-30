@@ -205,12 +205,12 @@ function PayFlow({ orderId }: { orderId: string }) {
           checking={screen.checking}
           amount={amountText(screen.amountCents)}
           onContinueInHistory={() => {
-            // History arrives in F7; until then, home with a notice. The intent stays on
-            // disk and the payment keeps its pending state on the server: opening this order
-            // again, or the next app start, picks it up.
+            // replace: Back from History goes home, not into this pay screen. The intent stays
+            // on disk and the payment keeps its pending state on the server: History shows it
+            // (row and banner, which leads back here), as does the next app start.
             setLeaving(true);
             allowLeave();
-            router.replace({ pathname: '/', params: { notice: 'checkLater' } });
+            router.replace('/history');
           }}
         />
       );

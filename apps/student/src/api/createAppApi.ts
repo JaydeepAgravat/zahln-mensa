@@ -19,9 +19,14 @@ export type BaseApiConfig = Omit<ApiConfig, 'getToken' | 'onSessionExpired'>;
 export function createAppApi(
   base: BaseApiConfig,
   credentials: CredentialStore,
+  onSignOut?: () => void,
 ): { api: Api; sessionStore: SessionStore } {
   const loginApi = createApi({ ...base, getToken: () => null });
-  const sessionStore = createSessionStore({ loginApi, credentials });
+  const sessionStore = createSessionStore({
+    loginApi,
+    credentials,
+    ...(onSignOut === undefined ? {} : { onSignOut }),
+  });
 
   const client = createApi({
     ...base,

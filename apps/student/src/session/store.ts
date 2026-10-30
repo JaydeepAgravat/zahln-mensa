@@ -75,9 +75,18 @@ export interface SessionStoreDeps {
   /** A client for POST /sessions. It must not send a token or re-login itself (createAppApi). */
   loginApi: Api;
   credentials: CredentialStore;
+  /**
+   * Runs on every sign-out, after the state has changed: the app forgets what it saved on the
+   * phone for this user (the cached history). Injected, so this file stays free of storage.
+   */
+  onSignOut?: () => void;
 }
 
-export function createSessionStore({ loginApi, credentials }: SessionStoreDeps): SessionStore {
+export function createSessionStore({
+  loginApi,
+  credentials,
+  onSignOut,
+}: SessionStoreDeps): SessionStore {
   let state: SessionState = { status: 'restoring' };
   const listeners = new Set<() => void>();
   // restore() may be called twice (e.g. an effect that runs twice); the second call gets the
@@ -106,6 +115,7 @@ export function createSessionStore({ loginApi, credentials }: SessionStoreDeps):
   async function signOut(): Promise<void> {
     // Memory first, so the screen changes at once even if the storage call is slow.
     setState({ status: 'signedOut' });
+    onSignOut?.();
     await credentials.clear().catch(() => undefined);
   }
 
