@@ -4,7 +4,8 @@
   },
   "home": {
     "tagline": "Pay for your meal with a QR code.",
-    "scan": "Scan QR code"
+    "scan": "Scan QR code",
+    "checkLater": "Your last payment is still being checked. You can look it up in History."
   },
   "language": {
     "de": "Deutsch",

@@ -9,7 +9,7 @@ import {
   type PaymentRead,
 } from '@mensa/domain';
 import { describe, expect, it } from 'vitest';
-import { actionKey, authOutcome, resultHaptic, storeUpdate } from './effects';
+import { actionKey, authOutcome, orderPollMs, resultHaptic, storeUpdate } from './effects';
 
 const order: OrderRead = {
   id: 'ord_test1',
@@ -173,5 +173,30 @@ describe('authOutcome', () => {
     'authentication_failed',
   ] as const)('treats %s as cancelled', (error) => {
     expect(authOutcome({ success: false, error })).toBe('cancelled');
+  });
+});
+
+describe('orderPollMs', () => {
+  const half = () => 0.5;
+
+  it('polls every 2 s while someone else is paying', () => {
+    const busy = run({ type: 'ORDER_READ', order: { ...order, status: 'paying' } });
+    expect(orderPollMs(busy, 7, half)).toBe(2000);
+  });
+
+  it('polls with growing pauses while a lost answer is replayed', () => {
+    expect(orderPollMs(lost, 0, half)).toBe(750); // ~1 s
+    expect(orderPollMs(lost, 1, half)).toBe(1500); // ~2 s
+    expect(orderPollMs(lost, 2, half)).toBe(3000); // ~4 s
+    expect(orderPollMs(lost, 9, half)).toBe(3750); // ~5 s, the cap
+  });
+
+  it('does not poll the order once our payment id is known (the payment is polled)', () => {
+    expect(orderPollMs(pending, 3, half)).toBe(false);
+  });
+
+  it('does not poll during review or after the end', () => {
+    expect(orderPollMs(run({ type: 'ORDER_READ', order }), 3, half)).toBe(false);
+    expect(orderPollMs(initialPayIntent('ord_test1'), 0, half)).toBe(false);
   });
 });

@@ -12,6 +12,8 @@
 // - authenticate: the device's own confirm (fingerprint, face, or PIN); success → SUBMIT with
 //   a fresh key. A phone with no screen lock gets our explicit "Confirm payment" button.
 // - postPayment: write the intent to disk, THEN send the POST; the answer → an event.
+// - replayAndPollOrder: the answer was lost. Send the SAME key again (after a backoff) while
+//   reading the order; the server answers a known key with the payment it already made.
 // - pollPayment: GET /payments/{id} with growing pauses until the reducer has a final answer.
 // - leave: signed out → sign-out (the route guard shows pick-user); too old → update screen.
 // - done: a buzz for the result. The disk is kept in step by a separate effect (storeUpdate).
@@ -44,14 +46,11 @@ import { Platform } from 'react-native';
 import { api, serverClock, sessionStore } from '@/api';
 import { useSession } from '@/session/useSession';
 import { intentStore } from '@/storage/appStorage';
-import { actionKey, authOutcome, resultHaptic, storeUpdate } from './effects';
+import { actionKey, authOutcome, orderPollMs, resultHaptic, storeUpdate } from './effects';
 import { hasNoScreenLock, screenLockQuery } from './screenLock';
 
 /** The part of a TanStack query that refetchInterval reads: how many reads have finished. */
 type PolledQuery = { state: { dataUpdateCount: number; errorUpdateCount: number } };
-
-/** How often the order is read again while someone else's payment holds it. */
-export const ORDER_BUSY_POLL_MS = 2000;
 
 export function usePayIntent(orderId: string) {
   const { t } = useTranslation();
@@ -78,12 +77,13 @@ export function usePayIntent(orderId: string) {
   const sentPayment = useRef(false);
 
   // The raw order (mensa, till, items, price group: what the review shows). TanStack fetches
-  // it when the screen mounts. `fetchOrder` also means "keep reading": in orderBusy the
-  // reducer waits for someone else's payment to settle, so we poll every 2 s until it does.
+  // it when the screen mounts, and polls it while the reducer needs fresh reads (orderPollMs):
+  // every 2 s while someone else is paying, and with growing pauses while a lost answer is
+  // being replayed (the reducer then learns when the order expired with nothing on it).
   const query = useQuery({
     ...orderQuery(api, orderId),
-    refetchInterval:
-      action.kind === 'fetchOrder' && state.kind === 'orderBusy' ? ORDER_BUSY_POLL_MS : false,
+    refetchInterval: (polled: PolledQuery) =>
+      orderPollMs(state, polled.state.dataUpdateCount + polled.state.errorUpdateCount),
   });
 
   // The fields the reducer reads, or null when this account has no price for the order.
@@ -184,8 +184,10 @@ export function usePayIntent(orderId: string) {
     dispatch({ type: 'SUBMIT', key: randomUUID() });
   }
 
-  // One POST of our intent. `attempt` > 1 means the server said "not now" (503 unavailable)
-  // before: wait the backoff for the attempt that failed, then send the same key again.
+  // One POST of our intent. `attempt` > 1 means an earlier POST got "not now" (503
+  // unavailable) or no answer: wait the backoff for the attempt that failed, then send the
+  // same key again. Same key, so a POST that did land is answered with its payment
+  // (Idempotent-Replayed), never charged twice.
   async function sendPayment(intent: PayIntent, attempt: number, signal: AbortSignal) {
     if (attempt > 1) {
       await sleep(backoffMs(attempt - 1), signal);
@@ -227,7 +229,10 @@ export function usePayIntent(orderId: string) {
       case 'authenticate':
         void authenticate(signal);
         return;
+      // The same function for both: a replay IS a POST with the same key. The order polling
+      // that goes with the replay is the order query above.
       case 'postPayment':
+      case 'replayAndPollOrder':
         void sendPayment(action.intent, action.attempt, signal);
         return;
       case 'leave':
@@ -247,12 +252,10 @@ export function usePayIntent(orderId: string) {
         }
         return;
       }
-      // Done by the queries above, or nothing to do (waiting for the student). The replay
-      // after a lost answer arrives in commit 2; until then a lost answer waits here.
+      // Done by the queries above, or nothing to do (waiting for the student).
       case 'fetchOrder':
       case 'pollPayment':
       case 'waitForUser':
-      case 'replayAndPollOrder':
         return;
     }
   });

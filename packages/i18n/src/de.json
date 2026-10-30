@@ -4,7 +4,8 @@
   },
   "home": {
     "tagline": "Zahle dein Essen mit einem QR-Code.",
-    "scan": "QR-Code scannen"
+    "scan": "QR-Code scannen",
+    "checkLater": "Deine letzte Zahlung wird noch geprüft. Du findest sie im Verlauf."
   },
   "language": {
     "de": "Deutsch",

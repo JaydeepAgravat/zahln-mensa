@@ -3,6 +3,7 @@
 // `serverClock` for countdowns (an order's expiresAt is judged by server time, not the phone's).
 import { createServerClock } from '@mensa/domain';
 import { config } from '@/config';
+import { installDevFaults } from '@/devtools/faults';
 import { secureStoreCredentials } from '@/session/secureStoreCredentials';
 import { createAppApi } from './createAppApi';
 
@@ -18,3 +19,6 @@ export const { api, sessionStore } = createAppApi(
   },
   secureStoreCredentials,
 );
+
+// Dev builds only, and only when Metro was started with EXPO_PUBLIC_FAULTS (see faults.ts).
+installDevFaults(api, config.apiBaseUrl);

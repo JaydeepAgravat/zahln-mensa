@@ -7,7 +7,13 @@
 // small view below: the review, sending, checking, and the results.
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { configQuery, type Order } from '@mensa/api';
-import { formatCents, MAX_SUBMIT_ATTEMPTS, type Cents, type OrderRead } from '@mensa/domain';
+import {
+  formatCents,
+  MAX_SUBMIT_ATTEMPTS,
+  type Cents,
+  type CheckingState,
+  type OrderRead,
+} from '@mensa/domain';
 import { moneyLocaleFor, pickLanguage, useTranslation } from '@mensa/i18n';
 import { orderStatus, paymentStatus } from '@mensa/tokens';
 import { useQuery } from '@tanstack/react-query';
@@ -37,9 +43,10 @@ import { Chip, StatusChip, type KnownStatus } from '@/components/StatusChip';
 import { config } from '@/config';
 import { configGate } from '@/pay/configGate';
 import { canStartPaying, countdownPhase, formatCountdown } from '@/pay/countdown';
-import { toScreenState, type PayButton } from '@/pay/screenState';
+import { checkingView, toScreenState, type PayButton } from '@/pay/screenState';
 import { usePayIntent } from '@/pay/usePayIntent';
 import { useServerCountdown } from '@/pay/useServerCountdown';
+import { useServerNow } from '@/pay/useServerNow';
 import { parseOrderCode } from '@/scan/orderCode';
 import { useTheme } from '@/theme';
 
@@ -89,7 +96,8 @@ function PayFlow({ orderId }: { orderId: string }) {
   // `leaving`: the student chose to go; the guard must be off before the screen is removed.
   const [leaving, setLeaving] = useState(false);
   const paymentOut = screen.kind === 'sending' || screen.kind === 'checking';
-  usePreventRemove(paymentOut && !leaving, ({ repeat }) => {
+  const router = useRouter();
+  const allowLeave = usePreventRemove(paymentOut && !leaving, ({ repeat }) => {
     Alert.alert(t('pay.leave.title'), t('pay.leave.body'), [
       { text: t('pay.leave.stay'), style: 'cancel' },
       {
@@ -192,15 +200,19 @@ function PayFlow({ orderId }: { orderId: string }) {
         </Message>
       );
     case 'checking':
-      // Yellow "Pending", never green: we do not know yet whether the money moved.
       return (
-        <Message
-          status={paymentStatus.pending}
-          title={t('status.checking.checking')}
-          hint={t('pay.checkingAmount', { amount: amountText(screen.amountCents) })}
-        >
-          <ActivityIndicator size="large" color={colors.primary} />
-        </Message>
+        <Checking
+          checking={screen.checking}
+          amount={amountText(screen.amountCents)}
+          onContinueInHistory={() => {
+            // History arrives in F7; until then, home with a notice. The intent stays on
+            // disk and the payment keeps its pending state on the server: opening this order
+            // again, or the next app start, picks it up.
+            setLeaving(true);
+            allowLeave();
+            router.replace({ pathname: '/', params: { notice: 'checkLater' } });
+          }}
+        />
       );
     case 'paid':
       return (
@@ -256,6 +268,61 @@ function PayFlow({ orderId }: { orderId: string }) {
       // usePayIntent signs out or opens the update screen; this shows for one frame at most.
       return null;
   }
+}
+
+interface CheckingProps {
+  checking: CheckingState;
+  amount: string;
+  onContinueInHistory: () => void;
+}
+
+/**
+ * The outcome is not known yet (PLAN 4.1 "Checking phases"). Yellow "Pending", never green or
+ * red, in all three phases; only what we say changes with time:
+ * - 0–10 s: "Checking your payment…" (the server usually decides in a few seconds);
+ * - 10–45 s: "Taking longer than usual" + a hint, announced once to screen readers;
+ * - from 45 s: "Still being checked" + "Continue in History" / "Keep waiting".
+ * Polling never stops in any phase (usePayIntent); these words only keep the student from
+ * staring at a spinner without knowing whether to stay.
+ */
+function Checking({ checking, amount, onContinueInHistory }: CheckingProps) {
+  const { t } = useTranslation();
+  const { colors, spacing } = useTheme();
+  const nowMs = useServerNow();
+  const [keptWaitingAt, setKeptWaitingAt] = useState<number | null>(null);
+  const { phase, offerChoice } = checkingView(checking, nowMs, keptWaitingAt);
+  const hint = phase === 'checking' ? t('pay.checkingAmount', { amount }) : t('checking.hint');
+
+  // Said once per phase change, not every second. Android reads the hint's live region by
+  // itself when its text changes; iOS has no live regions, so there we announce it.
+  const announcement = phase === 'checking' ? '' : `${t(`status.checking.${phase}`)}. ${hint}`;
+  useEffect(() => {
+    if (Platform.OS === 'ios' && announcement !== '') {
+      AccessibilityInfo.announceForAccessibility(announcement);
+    }
+  }, [announcement]);
+
+  return (
+    <Message
+      status={paymentStatus.pending}
+      title={t(`status.checking.${phase}`)}
+      hint={hint}
+      hintLiveRegion
+    >
+      {offerChoice ? (
+        <View style={{ gap: spacing.md }}>
+          <Button label={t('checking.continueInHistory')} onPress={onContinueInHistory} />
+          <Button
+            variant="outlined"
+            label={t('checking.keepWaiting')}
+            onPress={() => setKeptWaitingAt(nowMs)}
+          />
+        </View>
+      ) : (
+        <ActivityIndicator size="large" color={colors.primary} />
+      )}
+    </Message>
+  );
 }
 
 /** Cents as text in the app's language, e.g. "8,20 €" / "€8.20". */
@@ -476,10 +543,20 @@ interface MessageProps {
    * student then hears "Paid" at once instead of having to search the screen for it.
    */
   focusTitle?: boolean;
+  /** Android reads the hint again whenever its text changes (the checking phases). */
+  hintLiveRegion?: boolean;
 }
 
 /** A centred message: chip or icon, title, hint, actions. Every non-review state uses it. */
-function Message({ title, hint, status, icon, children, focusTitle = false }: MessageProps) {
+function Message({
+  title,
+  hint,
+  status,
+  icon,
+  children,
+  focusTitle = false,
+  hintLiveRegion = false,
+}: MessageProps) {
   const { colors, spacing, type } = useTheme();
   const titleRef = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => {
@@ -508,7 +585,12 @@ function Message({ title, hint, status, icon, children, focusTitle = false }: Me
         {title}
       </Text>
       {hint !== undefined && (
-        <Text style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}>{hint}</Text>
+        <Text
+          accessibilityLiveRegion={hintLiveRegion ? 'polite' : 'none'}
+          style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}
+        >
+          {hint}
+        </Text>
       )}
       {children}
     </View>

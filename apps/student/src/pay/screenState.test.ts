@@ -3,12 +3,13 @@ import {
   cents,
   initialPayIntent,
   payIntentReducer,
+  type CheckingState,
   type OrderRead,
   type PayFailReason,
   type PayIntentState,
 } from '@mensa/domain';
 import { describe, expect, it } from 'vitest';
-import { toScreenState, type ConfigView, type OrderQueryView } from './screenState';
+import { checkingView, toScreenState, type ConfigView, type OrderQueryView } from './screenState';
 
 const order: OrderRead = {
   id: 'ord_test1',
@@ -170,6 +171,7 @@ describe('toScreenState once the payment is sent', () => {
     expect(toScreenState(checking, ok, configOk)).toEqual({
       kind: 'checking',
       amountCents: cents(820),
+      checking,
     });
   });
 
@@ -287,5 +289,45 @@ describe('toScreenState with the config gate', () => {
     const expired = afterRead({ ...order, status: 'expired' });
     const config: ConfigView = { gate: 'updateRequired', failed: false };
     expect(toScreenState(expired, ok, config)).toEqual({ kind: 'expired' });
+  });
+});
+
+describe('checkingView', () => {
+  const since = 1_000_000;
+  const checking: CheckingState = {
+    kind: 'checking',
+    intent: { key: 'k1', orderId: 'ord_test1', amountCents: cents(820) },
+    attempt: 2,
+    checkingSince: since,
+    paymentId: null,
+    payment: null,
+    order: null,
+  };
+
+  it.each([
+    [0, 'checking'],
+    [9_999, 'checking'],
+    [10_000, 'taking_longer'],
+    [44_999, 'taking_longer'],
+    [45_000, 'still_checking'],
+    [600_000, 'still_checking'],
+  ] as const)('after %i ms → %s', (elapsed, phase) => {
+    expect(checkingView(checking, since + elapsed, null).phase).toBe(phase);
+  });
+
+  it('offers the choice only from 45 s', () => {
+    expect(checkingView(checking, since + 44_999, null).offerChoice).toBe(false);
+    expect(checkingView(checking, since + 45_000, null).offerChoice).toBe(true);
+  });
+
+  it('"Keep waiting" hides the choice for another 45 s, then asks again', () => {
+    const tapped = since + 50_000;
+    expect(checkingView(checking, tapped, tapped).offerChoice).toBe(false);
+    expect(checkingView(checking, tapped + 44_999, tapped).offerChoice).toBe(false);
+    expect(checkingView(checking, tapped + 45_000, tapped).offerChoice).toBe(true);
+  });
+
+  it('keeps the phase while the choice is hidden', () => {
+    expect(checkingView(checking, since + 60_000, since + 50_000).phase).toBe('still_checking');
   });
 });

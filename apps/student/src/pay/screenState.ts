@@ -10,7 +10,11 @@
 import { isApiRequestError } from '@mensa/api';
 import {
   assertNever,
+  checkingPhase,
+  STILL_CHECKING_AFTER_MS,
   type Cents,
+  type CheckingPhase,
+  type CheckingState,
   type OrderRead,
   type PayFailReason,
   type PayIntentState,
@@ -58,8 +62,11 @@ export type PayScreen =
   | { kind: 'alreadyPaid' }
   /** The POST is out. `attempt` > 1: the server said "not now" before and we try again. */
   | { kind: 'sending'; attempt: number }
-  /** The outcome is not known yet: yellow, never green or red. */
-  | { kind: 'checking'; amountCents: Cents }
+  /**
+   * The outcome is not known yet: yellow, never green or red. `checking` is the reducer
+   * state, for checkingView() to work out the phase at the current second.
+   */
+  | { kind: 'checking'; amountCents: Cents; checking: CheckingState }
   /** The server confirmed OUR payment. The only screen that ever says "Paid". */
   | { kind: 'paid'; amountCents: Cents }
   | { kind: 'declined'; amountCents: Cents }
@@ -105,7 +112,7 @@ export function toScreenState(
     case 'submitting':
       return { kind: 'sending', attempt: state.attempt };
     case 'checking':
-      return { kind: 'checking', amountCents: state.intent.amountCents };
+      return { kind: 'checking', amountCents: state.intent.amountCents, checking: state };
     // Green only here: the reducer reaches `confirmed` only from a server read of OUR payment
     // that says confirmed (PLAN 4.1). The amount is the one we sent, from the intent.
     case 'confirmed':
@@ -138,6 +145,32 @@ function failedScreen(reason: PayFailReason, code: string): PayScreen {
     default:
       return assertNever(reason);
   }
+}
+
+/** What the checking screen shows at one moment. */
+export interface CheckingView {
+  /** 0–10 s checking, 10–45 s taking_longer, from 45 s still_checking (domain checkingPhase). */
+  phase: CheckingPhase;
+  /** Offer "Continue in History" / "Keep waiting". */
+  offerChoice: boolean;
+}
+
+/**
+ * The checking screen at server time `nowMs`. The phase comes from the reducer's
+ * checkingSince, so it survives re-renders and is the same on every screen that asks.
+ * `keptWaitingAt`: when the student last tapped "Keep waiting" (null: never). The choice
+ * then goes away and comes back after another STILL_CHECKING_AFTER_MS (45 s), so the
+ * student is asked again rather than left with a spinner forever.
+ * Polling is not affected by any of this: it runs until the server gives a final answer.
+ */
+export function checkingView(
+  checking: CheckingState,
+  nowMs: number,
+  keptWaitingAt: number | null,
+): CheckingView {
+  const phase = checkingPhase(checking, nowMs);
+  const waitedEnough = keptWaitingAt === null || nowMs - keptWaitingAt >= STILL_CHECKING_AFTER_MS;
+  return { phase, offerChoice: phase === 'still_checking' && waitedEnough };
 }
 
 /**

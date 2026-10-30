@@ -1,6 +1,7 @@
 // The small decisions usePayIntent makes around the reducer, as pure functions so Vitest can
 // check them without React Native: when an effect must restart, what to keep on disk, which
 // buzz to give, and what a biometric prompt's answer means.
+import { pollDelayMs, type Random } from '@mensa/api';
 import {
   assertNever,
   intentToPersist,
@@ -38,6 +39,29 @@ export function actionKey(action: PayAction): string {
     default:
       return assertNever(action);
   }
+}
+
+/** How often the order is read again while someone else's payment holds it. */
+export const ORDER_BUSY_POLL_MS = 2000;
+
+/**
+ * The order query's refetchInterval (ms), or false for "do not poll":
+ * - orderBusy: every 2 s, until someone else's payment settles;
+ * - checking without a payment id (replayAndPollOrder): 1 s → 2 s → 4 s → 5 s with jitter,
+ *   counted by the reads so far. The order tells the reducer when it expired with no payment
+ *   on it (then nothing of ours can be holding it);
+ * - anything else: no polling.
+ */
+export function orderPollMs(
+  state: PayIntentState,
+  readsSoFar: number,
+  random: Random = Math.random,
+): number | false {
+  if (state.kind === 'orderBusy') return ORDER_BUSY_POLL_MS;
+  if (state.kind === 'checking' && state.paymentId === null) {
+    return pollDelayMs(readsSoFar + 1, random);
+  }
+  return false;
 }
 
 /** What to do with the stored intent after a state change. */
