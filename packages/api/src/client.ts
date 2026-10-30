@@ -114,8 +114,11 @@ export function standardHeaders(config: ApiConfig): Middleware {
 export function createApi(config: ApiConfig): Api {
   const raw = createClient<paths>({
     baseUrl: config.baseUrl,
-    // Without our own fetch, openapi-fetch uses globalThis.fetch (browser and React Native both have it).
-    ...(config.fetch === undefined ? {} : { fetch: config.fetch }),
+    // Tests pass their own fetch. Otherwise look the global fetch up on EVERY call, not once
+    // here: openapi-fetch would keep the copy it saw at creation, and dev tools such as
+    // Rozenite's Network Activity swap globalThis.fetch for a recording one only later, when
+    // recording starts. Called as a method of globalThis, so `this` is right in browsers too.
+    fetch: config.fetch ?? ((request) => globalThis.fetch(request)),
   });
   raw.use(standardHeaders(config));
   const deps: CallDeps = {

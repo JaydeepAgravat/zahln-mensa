@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { ACCEPT, createApi, type ApiConfig } from './client';
 import { createFakeFetch, json, never, problem } from './testing/fakeFetch';
 import type { Order } from './types';
@@ -123,6 +123,27 @@ describe('createApi', () => {
     const call = api.raw.GET('/config', { signal: controller.signal });
     controller.abort();
     await expect(call).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('reads the global fetch on every call, so one swapped in later is used', async () => {
+    // No `fetch` in the config: the client falls back to the global one.
+    const api = createApi({
+      baseUrl: 'https://api.test',
+      candidateId: 'c_test',
+      appVersion: '1.2.3',
+      getToken: () => null,
+    });
+    // Swapped AFTER the client exists, as Rozenite does when recording starts.
+    const fake = createFakeFetch(json(200, { minAppVersion: '1.0.0', paymentsEnabled: true }));
+    vi.stubGlobal('fetch', fake.fetch);
+    try {
+      const { data } = await api.raw.GET('/config');
+      expect(data?.paymentsEnabled).toBe(true);
+      expect(fake.requests[0]?.url).toBe('https://api.test/config');
+    } finally {
+      // Always put the real fetch back, even when an expectation above fails.
+      vi.unstubAllGlobals();
+    }
   });
 });
 
