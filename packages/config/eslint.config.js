@@ -53,6 +53,16 @@ export default defineConfig(
     },
   },
 
+  // After the rules above, so it can switch the type-aware ones off again for this one file.
+  // metro.config.js is CommonJS that Metro loads in Node with require(), and the apps have no
+  // Node types, so type-aware rules would only see `any`. Lint it with the plain rules instead.
+  {
+    files: ['**/metro.config.js'],
+    extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: { sourceType: 'commonjs' },
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+
   // Last: switches off every stylistic rule that would fight with Prettier.
   prettier,
 );

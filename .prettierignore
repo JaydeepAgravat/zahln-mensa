@@ -5,6 +5,8 @@ dist
 .turbo
 android
 ios
+# Written by `expo start`, byte for byte as Expo writes it.
+expo-env.d.ts
 
 # Vendored and generated API files: kept byte-for-byte as the spec and the generator wrote them.
 packages/api/openapi.json

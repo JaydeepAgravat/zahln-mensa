@@ -1,0 +1,59 @@
+// The app's Expo config, in TypeScript so a typo in a key is a compile error (it replaces app.json).
+// `expo prebuild` / `expo run:android` turn it into the native android/ project, and EAS Build
+// reads it in the cloud. Nothing here is secret: it ships inside the APK.
+import type { ExpoConfig } from 'expo/config';
+
+// light.primary and light.surface from @mensa/tokens. Copied, not imported: this file is read by
+// Expo's config loader in Node, which does not compile our TypeScript workspace packages.
+const PRIMARY = '#0856CF';
+const SURFACE = '#FEFBFF';
+
+const config: ExpoConfig = {
+  name: 'Mensa',
+  slug: 'zahln-mensa-student',
+  // Deep links open the app: the till's QR code holds zahln://pay?order=<id>. Prebuild turns it
+  // into an Android intent filter and an iOS CFBundleURLTypes entry.
+  scheme: 'zahln',
+  // Shown to users and sent as X-App-Version on every API call (the pay POST answers 426 below
+  // the server's minimum). Bump it for every release.
+  version: '1.0.0',
+  // Over-the-air updates only reach builds with the same app version, so an update can never
+  // run JavaScript against native code it was not built with.
+  runtimeVersion: { policy: 'appVersion' },
+  orientation: 'portrait',
+  // Light theme only (decided 29 Oct): neither Android nor iOS switches the app to dark mode
+  // (Android: no night resources; iOS: UIUserInterfaceStyle = Light in Info.plist).
+  userInterfaceStyle: 'light',
+  icon: './assets/icon.png',
+  ios: {
+    bundleIdentifier: 'com.jaydeepagravat.mensa.student',
+    // iPhone only: the student app is a phone app; the till is the tablet app.
+    supportsTablet: false,
+  },
+  android: {
+    package: 'com.jaydeepagravat.mensa.student',
+    // No Android cloud backup: the app stores a session and payment intents that must not be
+    // restored onto another device.
+    allowBackup: false,
+    adaptiveIcon: {
+      foregroundImage: './assets/adaptive-icon.png',
+      backgroundColor: PRIMARY,
+    },
+  },
+  plugins: [
+    // Generates the deep-link intent filter for `scheme` and wires the file routes.
+    'expo-router',
+    // Builds our own development client (Expo Go cannot load our native modules later).
+    'expo-dev-client',
+    [
+      'expo-splash-screen',
+      { image: './assets/splash-icon.png', imageWidth: 160, backgroundColor: SURFACE },
+    ],
+  ],
+  experiments: {
+    // Expo Router generates types for every route, so <Link href="/histroy"> fails to compile.
+    typedRoutes: true,
+  },
+};
+
+export default config;
