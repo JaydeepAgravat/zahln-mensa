@@ -255,11 +255,63 @@
     },
     "attention": {
       "title": "Klärungsbedarf",
-      "intro": "Zahlungen, die sich jemand ansehen muss, mit den Gründen; alle 15 Sekunden aktualisiert."
+      "intro": "Zahlungen, die sich jemand ansehen muss, mit den Gründen; alle 15 Sekunden aktualisiert.",
+      "heading_one": "{{count}} Zahlung braucht Klärung",
+      "heading_other": "{{count}} Zahlungen brauchen Klärung",
+      "caption": "Zahlungen mit Klärungsbedarf, neueste zuerst",
+      "empty": "Gerade braucht nichts Klärung.",
+      "more": "Mehr als 200 Zahlungen brauchen Klärung; bitte die Suche mit Filtern nutzen.",
+      "loading": "Wird geladen …",
+      "checkedAt": "Wird alle 15 Sekunden aktualisiert, solange dieser Tab offen ist. Zuletzt geprüft um {{time}}.",
+      "error": {
+        "load": "Die Liste konnte nicht geladen werden.",
+        "stale": "Aktualisieren fehlgeschlagen. Das ist die Liste von {{time}}."
+      }
     },
     "payments": {
       "title": "Zahlungen",
-      "intro": "Alle Zahlungen nach Text, Status, Mensa, Kasse und Datum durchsuchen und das Ergebnis als CSV exportieren."
+      "intro": "Alle Zahlungen nach Text, Status, Mensa, Kasse und Datum durchsuchen und das Ergebnis als CSV exportieren.",
+      "form": "Zahlungen suchen",
+      "q": "Suche",
+      "qHint": "ID der Zahlung, der Bestellung oder des Zahlenden, oder ihr Anfang",
+      "status": "Status",
+      "statusAll": "Alle Status",
+      "mensa": "Mensa",
+      "mensaAll": "Alle Mensen",
+      "till": "Kasse",
+      "tillAll": "Alle Kassen",
+      "tillHint": "Zuerst eine Mensa wählen",
+      "from": "Von",
+      "to": "Bis",
+      "datesHint": "Tage nach Berliner Zeit; beide Tage zählen mit.",
+      "submit": "Suchen",
+      "clear": "Zurücksetzen",
+      "error": {
+        "range": "Der Starttag liegt nach dem Endtag. Bitte einen der beiden ändern.",
+        "load": "Die Zahlungen konnten nicht geladen werden.",
+        "more": "Die nächste Seite konnte nicht geladen werden."
+      },
+      "caption": "Suchergebnisse, neueste zuerst",
+      "shown_one": "{{count}} Zahlung angezeigt.",
+      "shown_other": "{{count}} Zahlungen angezeigt.",
+      "allShown": "Alle passenden Zahlungen werden angezeigt.",
+      "loadMore": "Mehr laden",
+      "loadingMore": "Weitere werden geladen …",
+      "searching": "Suche läuft …",
+      "empty": "Keine Zahlungen gefunden.",
+      "idle": "Filter wählen und „Suchen“ drücken, oder gleich „Suchen“ für alle Zahlungen."
+    },
+    "paymentsTable": {
+      "column": {
+        "time": "Zeit",
+        "payment": "Zahlung",
+        "place": "Mensa / Kasse",
+        "payer": "Zahlende Person",
+        "amount": "Betrag",
+        "status": "Status",
+        "attention": "Klärung"
+      },
+      "place": "{{mensa}} / {{till}}"
     },
     "payment": {
       "title": "Zahlung {{id}}",
@@ -304,6 +356,11 @@
       "checking": "Deine Zahlung wird geprüft …",
       "taking_longer": "Dauert länger als üblich",
       "still_checking": "Wird noch geprüft"
+    },
+    "attention": {
+      "pending_too_long": "Zu lange ausstehend",
+      "refund_pending_too_long": "Erstattung zu lange ausstehend",
+      "refund_failed": "Erstattung fehlgeschlagen"
     }
   },
   "checking": {

@@ -7,6 +7,7 @@ import type {
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { dark, light } from './m3';
 import {
+  attentionReason,
   checkingPhase,
   orderStatus,
   paymentStatus,
@@ -25,6 +26,7 @@ const ALL: [string, Record<string, StatusStyle>][] = [
   ['payment', paymentStatus],
   ['refund', refundStatus],
   ['checking', checkingPhase],
+  ['attention', attentionReason],
 ];
 
 describe('status styles', () => {
@@ -74,5 +76,10 @@ describe('status styles', () => {
       failed: 'error',
     });
     expect(Object.values(tones(checkingPhase))).toEqual(['warning', 'warning', 'warning']);
+    expect(tones(attentionReason)).toEqual({
+      pending_too_long: 'warning',
+      refund_pending_too_long: 'warning',
+      refund_failed: 'error',
+    });
   });
 });

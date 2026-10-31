@@ -21,6 +21,7 @@ import hourglassTop from '@material-design-icons/svg/filled/hourglass_top.svg?ra
 import logout from '@material-design-icons/svg/filled/logout.svg?raw';
 import refresh from '@material-design-icons/svg/filled/refresh.svg?raw';
 import schedule from '@material-design-icons/svg/filled/schedule.svg?raw';
+import search from '@material-design-icons/svg/filled/search.svg?raw';
 import sync from '@material-design-icons/svg/filled/sync.svg?raw';
 import timerOff from '@material-design-icons/svg/filled/timer_off.svg?raw';
 import today from '@material-design-icons/svg/filled/today.svg?raw';
@@ -50,6 +51,8 @@ export const icons = {
   today,
   /** "Try again" after a failed load. */
   refresh,
+  /** The payment search's submit button. */
+  search,
 } as const;
 
 export type IconName = keyof typeof icons;

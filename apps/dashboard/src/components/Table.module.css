@@ -7,11 +7,19 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  /* Fixed layout: the columns get their widths from the header row, not from the content, so
-     the tables of several mensas stacked on one page line up column for column. */
-  table-layout: fixed;
   font-size: var(--md-sys-typescale-body-medium-size);
   line-height: var(--md-sys-typescale-body-medium-line-height);
+}
+
+/* Fixed layout: the columns get their widths from the header row, not from the content, so
+   the tables of several mensas stacked on one page line up column for column. */
+.fixed {
+  table-layout: fixed;
+}
+
+/* Auto layout: each column as wide as its content needs (the payments tables). */
+.auto {
+  table-layout: auto;
 }
 
 .caption {
@@ -38,14 +46,20 @@
   font-weight: var(--md-sys-typescale-label-large-weight);
 }
 
-/* The name column is wider; the number columns share the rest equally. */
-.table thead th:first-child {
+/* Fixed layout: the name column is wider; the number columns share the rest equally. */
+.fixed thead th:first-child {
   width: 25%;
 }
 
 /* Row headers read as names, not bold labels. */
 .table tbody th {
   font-weight: inherit;
+}
+
+/* Cells with chips or two lines (the payments tables) sit at the top of their row. */
+.auto tbody th,
+.auto tbody td {
+  vertical-align: top;
 }
 
 /* Amounts and counts: right-aligned with digits of equal width (tabular figures), so the

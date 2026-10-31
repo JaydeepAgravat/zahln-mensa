@@ -1,0 +1,110 @@
+/* The payment pages (search and attention list): the filter form, the results, the paging. */
+
+/* The filters in a grid that fills the width: three or four per line on a desktop, one per
+   line on a narrow window, no media query. */
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--md-sys-spacing-md);
+  align-items: start;
+  margin-top: var(--md-sys-spacing-md);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-xs);
+}
+
+/* The text field takes two columns where there is room: ids are long. */
+.wide {
+  grid-column: span 2;
+}
+
+/* Hints, the error and the buttons take a whole line. */
+.full {
+  grid-column: 1 / -1;
+}
+
+.label {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Text, select and date inputs sized and coloured like the other fields (40 px, outlined). */
+.input {
+  min-height: 40px;
+  padding: 0 var(--md-sys-spacing-md);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 4px;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -1px;
+  border-color: var(--md-sys-color-primary);
+}
+
+.input:disabled {
+  border-color: var(--md-sys-color-outline-variant);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--md-sys-color-error);
+}
+
+.hint {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-xs);
+  margin: 0;
+  color: var(--md-sys-color-error);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-sm);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-md);
+  margin-top: var(--md-sys-spacing-lg);
+}
+
+.muted {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--md-sys-spacing-md);
+}
+
+/* The last results while a new search loads: dimmed, still readable, no blank page. */
+.stale {
+  opacity: 0.55;
+}
+
+@media (max-width: 40rem) {
+  .wide {
+    grid-column: 1 / -1;
+  }
+}

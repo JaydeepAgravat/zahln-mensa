@@ -1,4 +1,5 @@
 import {
+  attentionReason,
   checkingPhase,
   orderStatus,
   paymentStatus,
@@ -22,6 +23,7 @@ describe('icons', () => {
       paymentStatus,
       refundStatus,
       checkingPhase,
+      attentionReason,
     ];
     const used = tables.flatMap((table) => Object.values(table).map((style) => style.icon));
     for (const name of used) expect(icons).toHaveProperty(name);

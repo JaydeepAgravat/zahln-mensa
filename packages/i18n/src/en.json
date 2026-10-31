@@ -255,11 +255,63 @@
     },
     "attention": {
       "title": "Needs attention",
-      "intro": "Payments that need a person to look at them, with the reasons, refreshed every 15 seconds."
+      "intro": "Payments that need a person to look at them, with the reasons, refreshed every 15 seconds.",
+      "heading_one": "{{count}} payment needs attention",
+      "heading_other": "{{count}} payments need attention",
+      "caption": "Payments that need attention, newest first",
+      "empty": "Nothing needs attention right now.",
+      "more": "More than 200 payments need attention; use the search with filters.",
+      "loading": "Loading…",
+      "checkedAt": "Refreshed every 15 seconds while this tab is open. Last checked at {{time}}.",
+      "error": {
+        "load": "The list could not be loaded.",
+        "stale": "Could not refresh. This is the list from {{time}}."
+      }
     },
     "payments": {
       "title": "Payments",
-      "intro": "Search every payment by text, status, mensa, till and date, and export the result as CSV."
+      "intro": "Search every payment by text, status, mensa, till and date, and export the result as CSV.",
+      "form": "Search payments",
+      "q": "Search",
+      "qHint": "Payment, order or payer id, or the start of one",
+      "status": "Status",
+      "statusAll": "All statuses",
+      "mensa": "Mensa",
+      "mensaAll": "All mensas",
+      "till": "Till",
+      "tillAll": "All tills",
+      "tillHint": "Choose a mensa first",
+      "from": "From",
+      "to": "To",
+      "datesHint": "Days in Berlin time; both days are included.",
+      "submit": "Search",
+      "clear": "Clear",
+      "error": {
+        "range": "The start day is after the end day. Change one of them.",
+        "load": "The payments could not be loaded.",
+        "more": "The next page could not be loaded."
+      },
+      "caption": "Search results, newest first",
+      "shown_one": "{{count}} payment shown.",
+      "shown_other": "{{count}} payments shown.",
+      "allShown": "All matching payments are shown.",
+      "loadMore": "Load more",
+      "loadingMore": "Loading more…",
+      "searching": "Searching…",
+      "empty": "No payments match.",
+      "idle": "Choose filters and press Search, or press Search to see every payment."
+    },
+    "paymentsTable": {
+      "column": {
+        "time": "Time",
+        "payment": "Payment",
+        "place": "Mensa / till",
+        "payer": "Payer",
+        "amount": "Amount",
+        "status": "Status",
+        "attention": "Attention"
+      },
+      "place": "{{mensa}} / {{till}}"
     },
     "payment": {
       "title": "Payment {{id}}",
@@ -304,6 +356,11 @@
       "checking": "Checking your payment…",
       "taking_longer": "Taking longer than usual",
       "still_checking": "Still being checked"
+    },
+    "attention": {
+      "pending_too_long": "Pending too long",
+      "refund_pending_too_long": "Refund pending too long",
+      "refund_failed": "Refund failed"
     }
   },
   "checking": {

@@ -6,6 +6,7 @@ import {
   isTodayBerlin,
   isValidDate,
   shiftBerlinDate,
+  startOfBerlinDay,
   startOfTodayBerlin,
 } from './berlin';
 
@@ -59,6 +60,44 @@ describe('startOfTodayBerlin', () => {
 
   it('across a year end', () => {
     expect(startOfTodayBerlin(at('2026-12-31T23:30:00Z'))).toBe('2027-01-01T00:00:00+01:00');
+  });
+});
+
+describe('startOfBerlinDay', () => {
+  it('a summer day starts at +02:00, a winter day at +01:00', () => {
+    expect(startOfBerlinDay('2026-07-15')).toBe('2026-07-15T00:00:00+02:00');
+    // Summer time ended on Sunday 25 Oct 2026, so 28 and 29 Oct are both winter days.
+    expect(startOfBerlinDay('2026-10-28')).toBe('2026-10-28T00:00:00+01:00');
+    expect(startOfBerlinDay('2026-10-29')).toBe('2026-10-29T00:00:00+01:00');
+  });
+
+  it('names instants that really are Berlin midnight', () => {
+    expect(new Date(startOfBerlinDay('2026-07-15')).toISOString()).toBe('2026-07-14T22:00:00.000Z');
+    expect(new Date(startOfBerlinDay('2026-10-28')).toISOString()).toBe('2026-10-27T23:00:00.000Z');
+  });
+
+  it('on the day of a change, midnight keeps the offset of the night before', () => {
+    expect(startOfBerlinDay('2026-10-25')).toBe('2026-10-25T00:00:00+02:00');
+    expect(startOfBerlinDay('2026-10-26')).toBe('2026-10-26T00:00:00+01:00');
+    expect(startOfBerlinDay('2026-03-29')).toBe('2026-03-29T00:00:00+01:00');
+    expect(startOfBerlinDay('2026-03-30')).toBe('2026-03-30T00:00:00+02:00');
+  });
+
+  it('a DST day is 25 or 23 hours from its start to the next', () => {
+    const hours = (from: string, to: string) =>
+      (Date.parse(startOfBerlinDay(to)) - Date.parse(startOfBerlinDay(from))) / HOUR;
+    expect(hours('2026-10-25', '2026-10-26')).toBe(25);
+    expect(hours('2026-03-29', '2026-03-30')).toBe(23);
+    expect(hours('2026-10-28', '2026-10-29')).toBe(24);
+  });
+
+  it('agrees with startOfTodayBerlin', () => {
+    const now = at('2026-07-15T10:00:00Z');
+    expect(startOfBerlinDay(berlinDate(now))).toBe(startOfTodayBerlin(now));
+  });
+
+  it('throws on an invalid date', () => {
+    expect(() => startOfBerlinDay('2026-02-30')).toThrow('Not a valid date');
   });
 });
 

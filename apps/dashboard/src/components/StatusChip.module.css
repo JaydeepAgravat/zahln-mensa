@@ -1,0 +1,15 @@
+/* M3's assist chip, shape and size: 8 px corners, 24 px tall here (a dense table row), the
+   colours set inline from the tone (chip.ts). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-xs);
+  min-height: 24px;
+  padding: 0 var(--md-sys-spacing-sm);
+  border-radius: 8px;
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+  font-weight: var(--md-sys-typescale-label-medium-weight);
+  letter-spacing: var(--md-sys-typescale-label-medium-letter-spacing);
+  white-space: nowrap;
+}

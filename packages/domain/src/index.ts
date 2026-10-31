@@ -21,5 +21,6 @@ export {
   isTodayBerlin,
   isValidDate,
   shiftBerlinDate,
+  startOfBerlinDay,
   startOfTodayBerlin,
 } from './berlin';

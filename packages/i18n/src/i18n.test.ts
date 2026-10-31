@@ -1,4 +1,5 @@
 import {
+  attentionReason,
   checkingPhase,
   orderStatus,
   paymentStatus,
@@ -76,9 +77,13 @@ describe('resources', () => {
       paymentStatus,
       refundStatus,
       checkingPhase,
+      attentionReason,
     ];
     const labelKeys = maps.flatMap((map) => Object.values(map).map((style) => style.labelKey));
-    expect(labelKeys).toHaveLength(13);
+    expect(labelKeys).toHaveLength(16);
+    for (const key of labelKeys) {
+      expect(deKeys.has(key), key).toBe(true);
+    }
     for (const key of labelKeys) {
       expect(enKeys.has(key), key).toBe(true);
     }

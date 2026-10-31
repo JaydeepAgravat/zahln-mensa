@@ -67,18 +67,32 @@ export function berlinDate(nowMs: number): string {
  * "2026-10-31T00:00:00+01:00". The API's `from` filter takes it as it is ("created at or
  * after"). `nowMs` is server time (serverClock.now()), so a tablet clock that is off cannot
  * move the day.
+ */
+export function startOfTodayBerlin(nowMs: number): string {
+  return startOfBerlinDay(berlinDate(nowMs));
+}
+
+/**
+ * The instant the Berlin calendar day `date` ("YYYY-MM-DD") began, as ISO 8601 with Berlin's
+ * offset at that moment: "2026-07-15" → "2026-07-15T00:00:00+02:00" (summer time),
+ * "2026-10-28" → "2026-10-28T00:00:00+01:00" (winter time since Sunday 25 Oct). The
+ * dashboard's payment search turns its from/to days into the API's `from`/`to` with it.
  *
  * Midnight never falls inside a change (Berlin switches at 02:00 and 03:00 local time), so
  * exactly one of the two offsets gives back midnight; the check below picks it. On the day of
  * a change, midnight still has the offset of the day before (e.g. +02:00 on 25 Oct 2026).
+ * Throws on an invalid date, which callers have already ruled out with isValidDate.
  */
-export function startOfTodayBerlin(nowMs: number): string {
-  // Today's 00:00 on the Berlin wall clock, counted as if it were UTC.
-  const midnightWall = Math.floor((nowMs + berlinOffsetMs(nowMs)) / DAY_MS) * DAY_MS;
-  // The real instant: wall time minus the offset that is in force at that instant.
+export function startOfBerlinDay(date: string): string {
+  if (!isValidDate(date)) throw new Error(`Not a valid date: ${date}`);
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  // The day's 00:00 on the Berlin wall clock, counted as if it were UTC.
+  const midnightWall = Date.UTC(year, month - 1, day);
+  // The real instant: wall time minus the offset that is in force at that instant. In winter
+  // it is midnightWall - 1 h; if that instant is in summer time, the offset is 2 h instead.
   const winter = midnightWall - HOUR_MS;
   const offset = berlinOffsetMs(winter) === HOUR_MS ? HOUR_MS : 2 * HOUR_MS;
-  return `${isoDate(new Date(midnightWall))}T00:00:00+${pad(offset / HOUR_MS)}:00`;
+  return `${date}T00:00:00+${pad(offset / HOUR_MS)}:00`;
 }
 
 /** True when the ISO timestamp lies on the same Berlin day as `nowMs`. */

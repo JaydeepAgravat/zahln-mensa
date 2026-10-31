@@ -1,0 +1,33 @@
+/* The cells of the payments table that need more than plain text. */
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ids are machine text: a monospace face makes "pay_25e1f8a1…" easy to compare by eye. */
+.id {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  color: var(--md-sys-color-primary);
+}
+
+.payer {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The price group under the name, smaller and quieter. */
+.group {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-medium-size);
+  line-height: var(--md-sys-typescale-label-medium-line-height);
+}
+
+.reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

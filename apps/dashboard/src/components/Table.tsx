@@ -1,7 +1,7 @@
-// A plain, typed data table: <table> with <caption>, <th scope="col"> headers, the first cell
-// of each row as <th scope="row">, and an optional totals row in <tfoot>. No library (decided
-// 29 Oct): the dashboard shows small, read-only tables; sorting and virtual scrolling would be
-// weight nobody uses.
+// A plain, typed data table: <table> with <caption>, <th scope="col"> headers, one cell of
+// each row (the first, or `rowHeader`) as <th scope="row">, and an optional totals row in
+// <tfoot>. No library (decided 29 Oct): the dashboard shows small, read-only tables; sorting
+// and virtual scrolling would be weight nobody uses.
 //
 // Why real table markup: a screen reader then announces the position and the headers of each
 // cell ("Gross, Kasse 1, 44,20 €") as the user moves through it, and the caption names the
@@ -28,13 +28,33 @@ export interface TableProps<Row> {
   rowKey: (row: Row) => string;
   /** A last row set apart in <tfoot>, e.g. the totals of the rows above. */
   footer?: Row;
+  /**
+   * The key of the column whose cells name the row (<th scope="row">); default the first. The
+   * payments tables use the payment id, while the time comes first for reading order.
+   */
+  rowHeader?: string;
+  /**
+   * `fixed` (default): the header row sets the widths, so tables stacked on one page line up
+   * column for column (the totals). `auto`: the content sets them, for one wide table whose
+   * cells differ a lot in length (ids, names, chips).
+   */
+  layout?: 'fixed' | 'auto';
 }
 
-export function Table<Row>({ caption, columns, rows, rowKey, footer }: TableProps<Row>) {
+export function Table<Row>({
+  caption,
+  columns,
+  rows,
+  rowKey,
+  footer,
+  rowHeader,
+  layout = 'fixed',
+}: TableProps<Row>) {
+  const headerKey = rowHeader ?? columns[0]?.key;
   const renderRow = (row: Row) =>
-    columns.map((column, index) => {
+    columns.map((column) => {
       const className = column.align === 'end' ? styles.number : undefined;
-      return index === 0 ? (
+      return column.key === headerKey ? (
         <th key={column.key} scope="row" className={className}>
           {column.cell(row)}
         </th>
@@ -47,7 +67,7 @@ export function Table<Row>({ caption, columns, rows, rowKey, footer }: TableProp
 
   return (
     <div className={styles.scroll}>
-      <table className={styles.table}>
+      <table className={[styles.table, styles[layout]].filter(Boolean).join(' ')}>
         <caption className={styles.caption}>{caption}</caption>
         <thead>
           <tr>

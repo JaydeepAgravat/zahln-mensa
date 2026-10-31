@@ -45,6 +45,12 @@ export type OrderStatus = 'open' | 'paying' | 'paid' | 'expired';
 export type PaymentStatus = 'pending' | 'confirmed' | 'declined';
 export type RefundStatus = 'pending' | 'completed' | 'failed';
 export type CheckingPhase = 'checking' | 'taking_longer' | 'still_checking';
+/**
+ * Why the server says a payment needs a person (Payment.attentionReasons). Spelled out like the
+ * statuses; the dashboard's test proves it equals @mensa/api's AttentionReason (this package
+ * does not depend on the API package).
+ */
+export type AttentionReason = 'pending_too_long' | 'refund_pending_too_long' | 'refund_failed';
 
 export const orderStatus = {
   /** Waiting for the student to pay. */
@@ -82,3 +88,28 @@ export const checkingPhase = {
     labelKey: 'status.checking.still_checking',
   },
 } as const satisfies Record<CheckingPhase, StatusStyle>;
+
+/**
+ * The reasons a payment needs attention, as chips on the dashboard. Waiting too long is not a
+ * failure yet (the bank or the refund may still answer), so warning; a failed refund means
+ * money that should go back did not, so error.
+ */
+export const attentionReason = {
+  /** The payment has been pending for longer than the server's limit. */
+  pending_too_long: {
+    tone: 'warning',
+    icon: 'hourglass-top',
+    labelKey: 'status.attention.pending_too_long',
+  },
+  /** A refund of it has been pending for longer than the server's limit. */
+  refund_pending_too_long: {
+    tone: 'warning',
+    icon: 'hourglass-top',
+    labelKey: 'status.attention.refund_pending_too_long',
+  },
+  refund_failed: {
+    tone: 'error',
+    icon: 'error-outline',
+    labelKey: 'status.attention.refund_failed',
+  },
+} as const satisfies Record<AttentionReason, StatusStyle>;
