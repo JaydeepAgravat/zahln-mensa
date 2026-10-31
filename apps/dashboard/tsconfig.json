@@ -1,0 +1,18 @@
+{
+  // Our strict base, plus what a browser app needs. No Expo base here: this is plain React DOM.
+  "extends": "@mensa/config/tsconfig.base.json",
+  "compilerOptions": {
+    // The base has only the language library; a web app also gets the browser's APIs (document,
+    // localStorage, navigator) and their iterables (NodeList in a for…of).
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    // .tsx compiles to React's automatic JSX runtime, so a component file needs no `import React`.
+    "jsx": "react-jsx",
+    // Vite's global types: import.meta.env, `?raw` imports, CSS Modules (`*.module.css` gives a
+    // class map), and asset imports. Nothing from Node: browser code must not reach `process`.
+    "types": ["vite/client"],
+    // Let tsc (and ESLint's type-aware rules) read eslint.config.mjs too.
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["src", "vite.config.ts", "eslint.config.mjs"]
+}

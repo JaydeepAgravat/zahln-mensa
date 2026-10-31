@@ -20,7 +20,8 @@ pre-commit:
   jobs:
     - name: prettier
       # Only staged files whose name matches this pattern are passed in.
-      glob: '*.{ts,tsx,js,mjs,cjs,json,yml,yaml,md}'
+      # css and html too since S6: the dashboard has both, and `pnpm format:check` in CI checks them.
+      glob: '*.{ts,tsx,js,mjs,cjs,json,yml,yaml,md,css,html}'
       # {staged_files} is replaced by the matching staged paths, relative to the repo root.
       # `pnpm exec` finds the prettier binary in node_modules/.bin.
       run: pnpm exec prettier --write {staged_files}
@@ -82,6 +83,13 @@ pre-commit:
     - name: eslint (@mensa/till)
       # Same as above, for apps/till.
       root: apps/till/
+      glob: '*.{ts,tsx,js,mjs,cjs}'
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
+    - name: eslint (@mensa/dashboard)
+      # Same as above, for apps/dashboard.
+      root: apps/dashboard/
       glob: '*.{ts,tsx,js,mjs,cjs}'
       run: pnpm exec eslint --fix {staged_files}
       stage_fixed: true

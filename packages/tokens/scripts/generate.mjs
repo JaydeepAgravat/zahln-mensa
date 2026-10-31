@@ -1,5 +1,7 @@
 // Writes src/m3.ts and src/m3.css: the Material 3 colour roles for light and dark, generated
-// from one seed colour plus our two custom colours. Run it with
+// from one seed colour plus our two custom colours. m3.css also carries the spacing steps and
+// the type scale from src/spacing.ts and src/type.ts as CSS custom properties, for the web
+// dashboard (S6). Run it with
 //   pnpm --filter @mensa/tokens generate          (rewrite both files)
 //   pnpm --filter @mensa/tokens generate:check    (change nothing; exit 1 if a file is stale)
 // Why a script and not hand-typed hex: every value can be reproduced from three inputs, and a
@@ -7,6 +9,13 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { argbFromHex, hexFromArgb, themeFromSourceColor } from '@material/material-color-utilities';
 import * as prettier from 'prettier';
+// The spacing and type tokens are read from the TypeScript files the Expo apps import, so the
+// web gets the same numbers from one source and cannot drift. Node 24 runs a .ts file directly
+// by stripping its type annotations (no build step, no tsx/ts-node): this works because both
+// files are plain data with only erasable TypeScript (`as const`, `satisfies`, interfaces).
+// The `.ts` extension must be written out, because Node does not guess file extensions.
+import { spacing } from '../src/spacing.ts';
+import { type } from '../src/type.ts';
 
 // The brand blue the whole palette is derived from (decided 29 Oct).
 const SEED = '#0B57D0';
@@ -196,7 +205,21 @@ ${ROLES.map((r) => `  ${r.name}: '${hex('dark', r)}',`).join('\n')}
 };
 `;
 
-const css = `/* ${HEADER} */
+// Four properties per type role, named like M3's own web tokens: bodyLarge becomes
+// --md-sys-typescale-body-large-size, -line-height, -weight and -letter-spacing.
+// Lengths get px; the weight stays a bare number, as CSS font-weight wants it.
+const typeLines = Object.entries(type).flatMap(([name, role]) => {
+  const prefix = `--md-sys-typescale-${kebab(name)}`;
+  return [
+    `  ${prefix}-size: ${role.fontSize}px;`,
+    `  ${prefix}-line-height: ${role.lineHeight}px;`,
+    `  ${prefix}-weight: ${role.fontWeight};`,
+    `  ${prefix}-letter-spacing: ${role.letterSpacing}px;`,
+  ];
+});
+
+const css = `/* ${HEADER}
+Spacing and type scale: src/spacing.ts and src/type.ts. */
 
 /* Light theme, the default. Use as var(--md-sys-color-primary). */
 :root {
@@ -206,6 +229,15 @@ ${ROLES.map((r) => `  --md-sys-color-${kebab(r.name)}: ${hex('light', r)};`).joi
 /* Dark theme, unused today: set data-theme="dark" on <html> to switch. */
 [data-theme='dark'] {
 ${ROLES.map((r) => `  --md-sys-color-${kebab(r.name)}: ${hex('dark', r)};`).join('\n')}
+}
+
+/* Spacing (4-point steps) and the type scale: the same in every theme. In CSS pixels.
+   Use as var(--md-sys-spacing-lg) and var(--md-sys-typescale-body-large-size). */
+:root {
+${Object.entries(spacing)
+  .map(([step, px]) => `  --md-sys-spacing-${step}: ${px}px;`)
+  .join('\n')}
+${typeLines.join('\n')}
 }
 `;
 

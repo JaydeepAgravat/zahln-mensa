@@ -180,6 +180,53 @@
       "otherOpenAction": "Diese Zahlung öffnen"
     }
   },
+  "dashboard": {
+    "name": "Mensa Finanzen",
+    "title": "Mensa Finanz-Dashboard",
+    "skipToContent": "Zum Hauptinhalt springen",
+    "nav": {
+      "label": "Hauptmenü",
+      "totals": "Tagesumsätze",
+      "attention": "Klärungsbedarf",
+      "payments": "Zahlungen"
+    },
+    "signedInAs": "Angemeldet als {{name}}",
+    "login": {
+      "title": "Anmeldung zum Finanz-Dashboard",
+      "subtitle": "Für die Finanzabteilung der Mensa.",
+      "username": "Benutzername",
+      "password": "Passwort",
+      "submit": "Anmelden",
+      "signingIn": "Anmeldung läuft …",
+      "testAccount": "Testkonto auf dem ZAHLN-Testserver: finance / test1234",
+      "required": {
+        "username": "Bitte den Benutzernamen eingeben.",
+        "password": "Bitte das Passwort eingeben."
+      },
+      "error": {
+        "wrongCredentials": "Benutzername oder Passwort ist falsch.",
+        "offline": "Keine Verbindung. Bitte das Netzwerk prüfen und erneut versuchen.",
+        "problem": "Anmeldung fehlgeschlagen ({{code}}).",
+        "notFinance": "Dieses Konto hat keinen Zugriff auf das Finanz-Dashboard."
+      }
+    },
+    "totals": {
+      "title": "Tagesumsätze",
+      "intro": "Die Umsätze eines Tages nach Berliner Zeit, je Mensa und je Kasse, offene Zahlungen getrennt ausgewiesen."
+    },
+    "attention": {
+      "title": "Klärungsbedarf",
+      "intro": "Zahlungen, die sich jemand ansehen muss, mit den Gründen; alle 15 Sekunden aktualisiert."
+    },
+    "payments": {
+      "title": "Zahlungen",
+      "intro": "Alle Zahlungen nach Text, Status, Mensa, Kasse und Datum durchsuchen und das Ergebnis als CSV exportieren."
+    },
+    "payment": {
+      "title": "Zahlung {{id}}",
+      "intro": "Die Positionen, die Erstattungen und der vollständige Verlauf dieser Zahlung."
+    }
+  },
   "home": {
     "tagline": "Zahle dein Essen mit einem QR-Code.",
     "scan": "QR-Code scannen",

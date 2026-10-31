@@ -1,0 +1,53 @@
+/* Material 3 common buttons: fully rounded, label-large text, 24 px side padding. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--md-sys-spacing-sm);
+  padding: 0 var(--md-sys-spacing-xl);
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-letter-spacing);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.medium {
+  min-height: 40px;
+}
+
+/* The touch-friendly height the Expo apps use for their main actions. */
+.large {
+  min-height: 48px;
+}
+
+.filled {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+.outlined {
+  background: transparent;
+  color: var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-outline);
+}
+
+/* M3's hover state layer: the label colour laid over the container at 8 %. color-mix keeps it
+   on the tokens instead of a hand-picked hex. */
+.filled:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-primary) 8%, var(--md-sys-color-primary));
+}
+
+.outlined:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+
+/* Busy (aria-disabled): looks inactive, stays focusable. */
+.button[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}

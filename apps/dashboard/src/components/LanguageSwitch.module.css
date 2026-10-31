@@ -1,0 +1,41 @@
+/* M3 segmented button: two joined outlined halves, the chosen one filled with
+   secondary-container. Selection is also shown by weight, never by colour alone. */
+.group {
+  display: inline-flex;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.option {
+  min-height: 40px;
+  padding: 0 var(--md-sys-spacing-lg);
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: 400;
+  letter-spacing: var(--md-sys-typescale-label-large-letter-spacing);
+  cursor: pointer;
+}
+
+.option + .option {
+  border-left: 1px solid var(--md-sys-color-outline);
+}
+
+.option[aria-checked='true'] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+}
+
+.option:hover:not([aria-checked='true']) {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+}
+
+/* The ring would be clipped by the group's overflow: hidden, so draw it inside. */
+.option:focus-visible {
+  outline-offset: -3px;
+}

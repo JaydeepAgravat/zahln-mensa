@@ -1,6 +1,8 @@
 // A few roles from the Material 3 type scale (sizes in dp/px, from m3.material.io).
-// No fontFamily on purpose: the system font is used (Roboto on Android, the browser's sans-serif
-// on the web), which is also what the design system asks for (never Google Sans).
+// No fontFamily on purpose: the Expo apps use the system font (Roboto on Android, San Francisco
+// on iOS, the browser's sans-serif for the till on the web), which is also what the design system
+// asks for (never Google Sans). The web dashboard sets Roboto itself, self-hosted (global.css).
+// scripts/generate.mjs also writes these values into m3.css for the dashboard.
 // fontWeight is a string because React Native's TextStyle only accepts '400', '500', ...
 
 export interface TypeRole {

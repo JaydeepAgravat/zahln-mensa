@@ -1,0 +1,49 @@
+/* A label above an outlined input (M3 outlined text field, without the floating label). */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-xs);
+}
+
+.label {
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  letter-spacing: var(--md-sys-typescale-body-medium-letter-spacing);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.input {
+  min-height: 48px;
+  padding: 0 var(--md-sys-spacing-lg);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 4px;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+}
+
+/* M3 focus: a thicker primary outline. The global focus ring is replaced here because the
+   border itself becomes the ring. */
+.input:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -1px;
+  border-color: var(--md-sys-color-primary);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--md-sys-color-error);
+}
+
+.input[aria-invalid='true']:focus-visible {
+  outline-color: var(--md-sys-color-error);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-xs);
+  margin: 0;
+  color: var(--md-sys-color-error);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+}

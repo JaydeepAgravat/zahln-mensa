@@ -21,6 +21,8 @@ catalog:
   '@eslint/js': 10.0.1
   '@expo/metro-runtime': 58.0.15
   '@expo/vector-icons': 15.1.1
+  '@fontsource-variable/roboto': 5.3.0
+  '@material-design-icons/svg': 0.14.15
   '@material/material-color-utilities': 0.3.0
   '@rozenite/expo-atlas-plugin': 2.5.0
   '@rozenite/metro': 2.5.0
@@ -29,8 +31,11 @@ catalog:
   '@rozenite/storage-plugin': 2.5.0
   '@rozenite/tanstack-query-plugin': 2.5.0
   '@tanstack/react-query': 5.105.0
+  '@tanstack/react-query-devtools': 5.105.0
   '@types/node': 24.19.2
   '@types/react': 19.3.0
+  '@types/react-dom': 19.3.0
+  '@vitejs/plugin-react': 6.1.2
   eslint: 10.13.0
   eslint-config-prettier: 10.1.8
   eslint-plugin-react-hooks: 7.1.1
@@ -67,6 +72,7 @@ catalog:
   react-native-screens: 4.30.1
   react-native-svg: 15.16.0
   react-native-web: 0.21.4
+  react-router: 8.5.1
   turbo: 2.11.10
   typescript: 5.9.3
   typescript-eslint: 8.72.1

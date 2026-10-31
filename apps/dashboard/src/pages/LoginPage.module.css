@@ -1,0 +1,68 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-lg);
+  padding: var(--md-sys-spacing-md) var(--md-sys-spacing-xl);
+}
+
+.brand {
+  font-size: var(--md-sys-typescale-title-large-size);
+  line-height: var(--md-sys-typescale-title-large-line-height);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--md-sys-spacing-xxl) var(--md-sys-spacing-lg);
+}
+
+/* M3 card on surface-container, one column, never wider than a comfortable form. */
+.card {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-lg);
+  padding: var(--md-sys-spacing-xl);
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container);
+}
+
+.subtitle,
+.hint {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  letter-spacing: var(--md-sys-typescale-body-medium-letter-spacing);
+}
+
+/* Takes no room while empty (the negative margin cancels the flex gap above it). Not
+   display: none: a live region must stay in the accessibility tree to announce what is added. */
+.alertSlot:empty {
+  margin-top: calc(-1 * var(--md-sys-spacing-lg));
+}
+
+/* An error banner: error-container with its on-colour (the contrast pair tested in tokens). */
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--md-sys-spacing-sm);
+  padding: var(--md-sys-spacing-md);
+  border-radius: 8px;
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.submit {
+  width: 100%;
+}

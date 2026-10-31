@@ -23,6 +23,8 @@
         "openapi.json",
         "src/schema.d.ts",
         "scripts/generate.mjs",
+        "src/spacing.ts",
+        "src/type.ts",
         "src/m3.ts",
         "src/m3.css"
       ],

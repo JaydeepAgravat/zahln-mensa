@@ -44,6 +44,18 @@ pnpm --filter @mensa/till build:web      # static web build into apps/till/dist 
 pnpm --filter @mensa/till dev:rozenite   # Metro with the Rozenite DevTools panels (Android and iOS only)
 ```
 
+### Finance dashboard
+
+A Vite + React web app for the finance team (`apps/dashboard`). It talks to ZAHLN's test server straight from the browser (the API allows cross-origin requests).
+
+```sh
+pnpm --filter @mensa/dashboard dev       # dev server: open http://localhost:5173
+pnpm --filter @mensa/dashboard build     # static production build into apps/dashboard/dist
+pnpm --filter @mensa/dashboard preview   # serve that build: open http://localhost:4173
+```
+
+Sign in with the test account `finance` / `test1234`. Other accounts (cashiers, students) can log in to the API but are refused by the dashboard. The session is kept in memory only, so a page reload asks for the password again; the language choice is kept in `localStorage`. `VITE_API_URL` points a build at another API root.
+
 ## CI
 
 Every push to any branch and every pull request runs `.github/workflows/ci.yml` on GitHub Actions: it installs the locked dependencies with `pnpm install --frozen-lockfile`, then runs `pnpm format:check` and `pnpm check` (typecheck, lint and test in every package through Turborepo). These are the same commands you run locally before a commit, so a green local run means a green CI run.

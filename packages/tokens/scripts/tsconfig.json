@@ -4,6 +4,10 @@
   "extends": "@mensa/config/tsconfig.base.json",
   "compilerOptions": {
     "types": ["node"],
+    // generate.mjs imports src/spacing.ts and src/type.ts with their extension, as Node needs
+    // (Node runs them by stripping the types). tsc allows that spelling only with this flag,
+    // which in turn needs noEmit (set in the base): tsc never writes JavaScript here anyway.
+    "allowImportingTsExtensions": true,
     "allowJs": true,
     "checkJs": true
   },

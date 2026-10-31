@@ -180,6 +180,53 @@
       "otherOpenAction": "Open that payment"
     }
   },
+  "dashboard": {
+    "name": "Mensa Finance",
+    "title": "Mensa Finance Dashboard",
+    "skipToContent": "Skip to main content",
+    "nav": {
+      "label": "Main",
+      "totals": "Daily totals",
+      "attention": "Needs attention",
+      "payments": "Payments"
+    },
+    "signedInAs": "Signed in as {{name}}",
+    "login": {
+      "title": "Sign in to the finance dashboard",
+      "subtitle": "For finance staff of the mensa.",
+      "username": "Username",
+      "password": "Password",
+      "submit": "Sign in",
+      "signingIn": "Signing in…",
+      "testAccount": "Test account on ZAHLN's test server: finance / test1234",
+      "required": {
+        "username": "Enter your username.",
+        "password": "Enter your password."
+      },
+      "error": {
+        "wrongCredentials": "Wrong username or password.",
+        "offline": "No connection. Check the network and try again.",
+        "problem": "Sign-in failed ({{code}}).",
+        "notFinance": "This account has no access to the finance dashboard."
+      }
+    },
+    "totals": {
+      "title": "Daily totals",
+      "intro": "Takings for one day in Europe/Berlin time, per mensa and per till, with pending payments shown apart."
+    },
+    "attention": {
+      "title": "Needs attention",
+      "intro": "Payments that need a person to look at them, with the reasons, refreshed every 15 seconds."
+    },
+    "payments": {
+      "title": "Payments",
+      "intro": "Search every payment by text, status, mensa, till and date, and export the result as CSV."
+    },
+    "payment": {
+      "title": "Payment {{id}}",
+      "intro": "The items, the refunds and the full history of this payment."
+    }
+  },
   "home": {
     "tagline": "Pay for your meal with a QR code.",
     "scan": "Scan QR code",
