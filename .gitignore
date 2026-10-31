@@ -26,10 +26,13 @@ web-build/
 *.key
 *.mobileprovision
 
-# Build output (Vite, tsc)
+# Build output (Vite, tsc, expo export)
 dist/
 build/
 *.tsbuildinfo
+
+# Local state of `wrangler pages dev` (written next to where it is started)
+.wrangler/
 
 # Test coverage
 coverage/

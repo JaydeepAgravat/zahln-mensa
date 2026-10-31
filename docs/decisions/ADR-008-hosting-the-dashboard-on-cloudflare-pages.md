@@ -62,3 +62,9 @@ WRANGLER_SEND_METRICS=false npx --yes wrangler@4.156.0 pages dev apps/dashboard/
 ```
 
 The run of `2a7fc3c` deployed after a rerun (the newline above); the second push should print "Pages project zahln-mensa-dashboard exists." in the guard step.
+
+## Update (31 Oct, evening): the till's web build too
+
+The till's web target is deployed the same way, to the Pages project `zahln-mensa-till` (<https://zahln-mensa-till.pages.dev>). `deploy.yml` now takes three `workflow_call` inputs (`project`, `package`, `dist`) instead of naming the dashboard, and `ci.yml` calls it from two jobs, `deploy-dashboard` and `deploy-till`, both `needs: check` with the same `if:`. Each runs `pnpm --filter <package> build` (the till's `build` script is now `expo export --platform web`, so the root `pnpm build` in the check job builds both sites) and uploads its own `dist`. The concurrency group is `deploy-<project>` and the GitHub environment is named after the project, so the two deploys run side by side and never wait for each other; the old `production` environment is no longer used. The till's headers live in `apps/till/public/_headers`, which `expo export` copies into `dist/`. Its CSP keeps `script-src 'self'` (the export has no inline script) but needs `style-src 'self' 'unsafe-inline'`: Expo's `index.html` has an inline reset `<style>`, and react-native-web and expo-font add `<style>` elements at runtime; hashes would break unnoticed on the next upgrade.
+
+**Deploy only what changed (31 Oct, evening).** Each deploy job runs only when `.github/scripts/affected-sites.sh` says the site changed in the push: Turborepo's `--filter='<site>...[<before>]'` decides from the package graph, a short list of root files (workflows, lockfile, catalog, Turbo and root config, Node version) forces both, and an unknown `before` (new branch, force push) deploys both. A docs-only or student-only push therefore deploys nothing.

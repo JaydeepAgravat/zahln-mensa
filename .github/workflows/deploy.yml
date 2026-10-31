@@ -1,12 +1,27 @@
-# Deploys the dashboard to Cloudflare Pages. A reusable workflow: it never starts on its own,
-# ci.yml calls it from a job that `needs` the checks, so what goes live is always a commit
-# whose format, typecheck, lint, tests and build passed. (Two files triggered by the same push
-# would run side by side; `workflow_run` could chain them, but its run is detached from the
-# commit's checks and its `github.sha` is the default branch's head. A call keeps one graph.)
-name: Deploy dashboard
+# Deploys one static site to Cloudflare Pages: the finance dashboard or the till's web build.
+# A reusable workflow: it never starts on its own, ci.yml calls it once per site from a job
+# that `needs` the checks, so what goes live is always a commit whose format, typecheck, lint,
+# tests and build passed. (Two files triggered by the same push would run side by side;
+# `workflow_run` could chain them, but its run is detached from the commit's checks and its
+# `github.sha` is the default branch's head. A call keeps one graph.)
+name: Deploy to Cloudflare Pages
 
 on:
   workflow_call:
+    # What differs between the two sites; everything else is the same steps.
+    inputs:
+      project:
+        description: Pages project name; the site is https://<project>.pages.dev
+        type: string
+        required: true
+      package:
+        description: Workspace package whose `build` script writes the site
+        type: string
+        required: true
+      dist:
+        description: Folder that build writes, uploaded as the site (with its _headers)
+        type: string
+        required: true
     # The caller passes exactly these two; nothing else of the repo's secrets reaches this file.
     secrets:
       CLOUDFLARE_API_TOKEN:
@@ -19,9 +34,12 @@ permissions:
   contents: read
 
 env:
-  # One place for the project name and the exact wrangler version (pinned, like every other
-  # tool; `npx` fetches exactly this version).
-  PAGES_PROJECT: zahln-mensa-dashboard
+  # The inputs as environment variables: the steps read "$PAGES_PROJECT" in the shell instead
+  # of pasting `${{ inputs.… }}` into the script, so a value is never parsed as shell code.
+  PAGES_PROJECT: ${{ inputs.project }}
+  PACKAGE: ${{ inputs.package }}
+  DIST: ${{ inputs.dist }}
+  # The exact wrangler version (pinned, like every other tool; `npx` fetches exactly this one).
   WRANGLER: wrangler@4.156.0
   # wrangler sends anonymous usage data by default; switch it off, like Turbo's in ci.yml.
   WRANGLER_SEND_METRICS: false
@@ -31,16 +49,17 @@ jobs:
   deploy:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    # Never two deploys at once, and never cut one off: a newer one waits for the running one.
-    # (A queued one is replaced by a still newer one, so the latest commit always wins.)
+    # Never two deploys of the same site at once, and never cut one off: a newer one waits for
+    # the running one. (A queued one is replaced by a still newer one, so the latest commit
+    # always wins.) One group per project, so the dashboard and the till deploy side by side.
     concurrency:
-      group: deploy-dashboard
+      group: deploy-${{ inputs.project }}
       cancel-in-progress: false
-    # A GitHub environment: the run page shows a "production" box with this link, and the
-    # repo's Deployments list keeps a history of what went live from which commit.
+    # A GitHub environment per site: the run page shows a box with this link, and the repo's
+    # Deployments list keeps a history of what went live from which commit.
     environment:
-      name: production
-      url: https://zahln-mensa-dashboard.pages.dev
+      name: ${{ inputs.project }}
+      url: https://${{ inputs.project }}.pages.dev
     steps:
       # The same setup as the check job: this job runs on a fresh machine of its own.
       - uses: actions/checkout@v7
@@ -51,12 +70,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # The README's build command, from source and without the Turbo cache, so what goes
-      # live is built from this commit in this job. The API root is the default in
-      # src/config.ts (https://dev.zahln.de); another API would be set here as
-      # `env: VITE_API_URL: ${{ vars.VITE_API_URL }}` (a repository variable, not a secret:
-      # it ends up in the public bundle), together with connect-src in public/_headers.
-      - run: pnpm --filter @mensa/dashboard build
+      # The package's own `build` (vite build for the dashboard, expo export for the till), from
+      # source and without the Turbo cache, so what goes live is built from this commit in this
+      # job. Both API roots are the defaults (https://dev.zahln.de); another API would be set
+      # here as a repository variable (VITE_API_URL or EXPO_PUBLIC_API_URL: not a secret, it
+      # ends up in the public bundle), together with connect-src in the site's _headers.
+      - run: pnpm --filter "$PACKAGE" build
 
       # `pages project create` fails if the project exists, so look first. Only the first
       # deploy ever creates it; any other failure (a bad token, a typo) still fails the job.
@@ -75,14 +94,14 @@ jobs:
             npx --yes "$WRANGLER" pages project create "$PAGES_PROJECT" --production-branch main
           fi
 
-      # Upload dist/ (with _headers) as a new production deployment. Branch, commit and
-      # subject label it in Cloudflare's deployment list; a rollback picks one from there.
+      # Upload the dist folder (with _headers) as a new production deployment. Branch, commit
+      # and subject label it in Cloudflare's deployment list; a rollback picks one from there.
       - name: Deploy to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: >-
-          npx --yes "$WRANGLER" pages deploy apps/dashboard/dist
+          npx --yes "$WRANGLER" pages deploy "$DIST"
           --project-name "$PAGES_PROJECT"
           --branch main
           --commit-hash "$GITHUB_SHA"
@@ -92,7 +111,7 @@ jobs:
       - name: Write the URL to the run summary
         run: |
           {
-            echo "### Dashboard deployed"
+            echo "### $PAGES_PROJECT deployed"
             echo ""
             echo "https://$PAGES_PROJECT.pages.dev (commit \`${GITHUB_SHA::7}\`)"
           } >> "$GITHUB_STEP_SUMMARY"

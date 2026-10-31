@@ -1,5 +1,6 @@
 # Runs the same checks as `pnpm format:check && pnpm check && pnpm build` on every push and pull
-# request, then calls deploy.yml for the dashboard when the push is to main.
+# request, then calls deploy.yml twice when the push is to main: once for the finance dashboard,
+# once for the till's web build.
 name: CI
 
 on:
@@ -20,6 +21,10 @@ env:
 
 jobs:
   check:
+    # What the deploy jobs read: whether each site changed in this push (the `affected` step).
+    outputs:
+      dashboard: ${{ steps.affected.outputs.dashboard }}
+      till: ${{ steps.affected.outputs.till }}
     # Pinned: `ubuntu-latest` is an alias GitHub moves to newer Ubuntu releases over time
     # (Ubuntu 26 from 19 Oct 2026). Pinning makes the runner change only when we choose.
     runs-on: ubuntu-24.04
@@ -31,8 +36,11 @@ jobs:
       group: ci-${{ github.ref }}
       cancel-in-progress: true
     steps:
-      # Download the repo at the pushed commit (shallow, depth 1, is enough).
+      # The whole history, not depth 1: the "which sites changed" step below diffs the pushed
+      # commit against the one before the push, which may be several commits back.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # Install pnpm; the version comes from `packageManager` in package.json.
       - uses: pnpm/action-setup@v6
@@ -60,18 +68,46 @@ jobs:
       # Typecheck, lint and test every package through Turborepo.
       - run: pnpm check
 
-      # Build every package that has a build (the dashboard), so a change that typechecks but
-      # does not bundle fails before merge, not in the deploy. Cached in .turbo like the rest.
+      # Build every package that has a build (the dashboard with Vite, the till's web target with
+      # `expo export`), so a change that typechecks but does not bundle fails before merge, not
+      # in the deploy. Cached in .turbo like the rest.
       - run: pnpm build
 
-  deploy:
+      # Which of the two sites this push changed (.github/scripts/affected-sites.sh): Turborepo's
+      # package graph decides, so a student-only or docs-only push deploys nothing and a change
+      # in a shared package deploys both. `github.event.before` is the commit the branch pointed
+      # at before the push (all zeros for a new branch or a force push: then both deploy).
+      - id: affected
+        run: .github/scripts/affected-sites.sh "${{ github.event.before }}" "${{ github.sha }}"
+
+  deploy-dashboard:
     # Only after every check above is green, and only for what lands on main: a PR or a
     # feature branch is checked but never published. The deploy steps live in deploy.yml (a
     # reusable workflow); calling it from here keeps the "checks first" order in one graph.
     needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # The third condition: only when this push changed the dashboard or a package it uses.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check.outputs.dashboard == 'true'
     uses: ./.github/workflows/deploy.yml
+    with:
+      project: zahln-mensa-dashboard
+      package: '@mensa/dashboard'
+      dist: apps/dashboard/dist
     # Only the two secrets deploy.yml declares are passed; `secrets: inherit` would hand it all.
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  deploy-till:
+    # The same gate and the same workflow for the till's web build. Its own Pages project and
+    # concurrency group, so it runs in parallel with the dashboard's deploy, and one failing
+    # leaves the other live site as it is.
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check.outputs.till == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      project: zahln-mensa-till
+      package: '@mensa/till'
+      dist: apps/till/dist
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

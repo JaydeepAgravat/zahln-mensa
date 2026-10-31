@@ -1,0 +1,29 @@
+# Response headers for Cloudflare Pages (S13), like apps/dashboard/public/_headers. `expo export`
+# copies public/ into dist/ unchanged, and Pages reads dist/_headers at deploy time; the file
+# itself is never served. Check the built site locally with
+# `npx --yes wrangler@4.156.0 pages dev apps/till/dist --port 8788` (Pages' own header parser).
+# There is no _redirects: Pages answers a path with no file (a reload of /order/…) with
+# index.html by itself, as long as the export has no top-level 404.html (`output: 'single'`
+# writes none).
+
+/*
+  # Never guess a file's type from its bytes: a .txt that looks like HTML stays text.
+  X-Content-Type-Options: nosniff
+  # Other sites see only our origin in Referer, never a path like /order/….
+  Referrer-Policy: strict-origin-when-cross-origin
+  # No other site may show the till in a frame (clickjacking). Old-browser twin of
+  # frame-ancestors below.
+  X-Frame-Options: DENY
+  # The till shows a QR code, it never scans one: no camera, microphone or location.
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  # Only our own files may run, and the page may only talk to itself and the API.
+  # script-src stays strict: the export's index.html loads every script from /_expo/static/
+  # and has no inline one. style-src needs 'unsafe-inline': index.html carries Expo's inline
+  # reset <style>, and at runtime react-native-web and expo-font add their own <style>
+  # elements (every StyleSheet rule, and the @font-face for the icon font). Hashes of those
+  # worked on the login screen but change with each Expo or react-native-web upgrade and with
+  # the font's path, and a stale hash fails silently as an unstyled till. Injected CSS can
+  # restyle the page but not run code; injected script, which can, stays blocked.
+  # The icon font is a .ttf under /assets/ (same origin): font-src 'self'.
+  # Change connect-src together with EXPO_PUBLIC_API_URL (and for Sentry, day 4).
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://dev.zahln.de; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

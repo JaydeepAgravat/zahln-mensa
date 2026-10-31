@@ -2,10 +2,21 @@
 
 A pnpm + Turborepo monorepo for the ZAHLN Mensa payment apps: a student app, a till app and a web dashboard.
 
+## Share
+
+| What                  | Link                                                                    |
+| --------------------- | ----------------------------------------------------------------------- |
+| Student app (Android) | APK: _EAS build link to follow_                                         |
+| Till app (Android)    | APK: _EAS build link to follow_                                         |
+| Till in the browser   | <https://zahln-mensa-till.pages.dev> (pick a till; no password to type) |
+| Finance dashboard     | <https://zahln-mensa-dashboard.pages.dev> (`finance` / `test1234`)      |
+
+All four talk to ZAHLN's test server (`https://dev.zahln.de`) with the seeded test accounts.
+
 ## What is built
 
 - **Student app** (`apps/student`, Expo, Android and iOS): sign in, scan the till's QR code, review the order, pay with a persisted idempotency key that survives lost answers and a kill, History with payment details.
-- **Till app** (`apps/till`, Expo, Android tablet, iPad and the browser): cashier login, the mensa's menu with three prices, ring up an order and show its QR code, follow it until it is paid or expired, refunds in full or in part.
+- **Till app** (`apps/till`, Expo, Android tablet, iPad and the browser): cashier login, the mensa's menu with three prices, ring up an order and show its QR code, follow it until it is paid or expired, refunds in full or in part. The web build is live at <https://zahln-mensa-till.pages.dev>.
 - **Finance dashboard** (`apps/dashboard`, Vite + React): daily totals per mensa and till, payments that need attention, payment search, payment detail with its history, CSV export. Live at <https://zahln-mensa-dashboard.pages.dev>.
 - **Shared packages** (`packages/`): `domain` (money, versions, the pay and refund reducers, the Berlin day), `api` (typed client, retries, session store), `i18n` (German and English), `tokens` (Material 3 colours, spacing and type), `ui` (React Native components for both Expo apps), `config`.
 
@@ -45,11 +56,13 @@ Preview APK: built with EAS (`eas build -p android --profile preview`). iOS: sim
 
 The till runs on a tablet in landscape (Android tablet, iPad simulator) and in the browser.
 
+**Live till (web): <https://zahln-mensa-till.pages.dev>.** The login screen lists the seeded cashier accounts (`cashier-campus-1` to `-3`, `cashier-nord-1` and `-2`, `cashier-bibliothek-1`, all with the test password `test1234`, which the app sends itself); pick one. Each push to `main` deploys it to Cloudflare Pages after the CI checks pass, next to the dashboard.
+
 ```sh
 pnpm --filter @mensa/till android        # build and start the dev client on an Android tablet (expo run:android)
 pnpm --filter @mensa/till ios            # the same on the iPad simulator (expo run:ios)
 pnpm --filter @mensa/till web            # Metro for the browser: open http://localhost:8081
-pnpm --filter @mensa/till build:web      # static web build into apps/till/dist (expo export --platform web)
+pnpm --filter @mensa/till build          # static web build into apps/till/dist (expo export --platform web)
 pnpm --filter @mensa/till dev:rozenite   # Metro with the Rozenite DevTools panels (Android and iOS only)
 ```
 
@@ -69,4 +82,4 @@ Sign in with the test account `finance` / `test1234`. Other accounts (cashiers, 
 
 ## CI
 
-Every push to any branch and every pull request runs `.github/workflows/ci.yml` on GitHub Actions: it installs the locked dependencies with `pnpm install --frozen-lockfile`, then runs `pnpm format:check`, `pnpm check` (typecheck, lint and test in every package through Turborepo) and `pnpm build`. These are the same commands you run locally before a commit, so a green local run means a green CI run. On a push to `main`, a second job then builds the dashboard and deploys it with `wrangler pages deploy` (the security headers are in `apps/dashboard/public/_headers`).
+Every push to any branch and every pull request runs `.github/workflows/ci.yml` on GitHub Actions: it installs the locked dependencies with `pnpm install --frozen-lockfile`, then runs `pnpm format:check`, `pnpm check` (typecheck, lint and test in every package through Turborepo) and `pnpm build`. These are the same commands you run locally before a commit, so a green local run means a green CI run. On a push to `main`, two more jobs then call the reusable `.github/workflows/deploy.yml`, one per site: each builds its app and deploys it with `wrangler pages deploy` (the dashboard to `zahln-mensa-dashboard`, the till's web build to `zahln-mensa-till`; the security headers are in each app's `public/_headers`).
