@@ -71,11 +71,14 @@ const config: ExpoConfig = {
     ],
   ],
   // Read at runtime through expo-constants (src/config.ts). Neither value is a secret (see the
-  // student's app.config.ts). No EAS project id yet: `eas init` for the till comes with its
-  // first EAS build.
+  // student's app.config.ts).
   extra: {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://dev.zahln.de',
     candidateId: 'c_d5dd98b5da',
+    // Links this app to its own EAS project under the jaydeepagravat account (created by
+    // `eas init` on 31 Oct; it cannot write a TypeScript config, so the id is pasted here).
+    // EAS Build finds the project by this id; it is not a secret.
+    eas: { projectId: '887e1b71-9e77-429a-9633-d6835883a85a' },
   },
   experiments: {
     // Expo Router generates types for every route, so a wrong href fails to compile.
