@@ -212,7 +212,46 @@
     },
     "totals": {
       "title": "Daily totals",
-      "intro": "Takings for one day in Europe/Berlin time, per mensa and per till, with pending payments shown apart."
+      "intro": "Takings for one day in Europe/Berlin time, per mensa and per till, with pending payments shown apart.",
+      "heading": "Daily totals, {{date}}",
+      "controls": "Choose a day",
+      "day": "Day",
+      "previous": "Previous day",
+      "next": "Next day",
+      "today": "Today",
+      "summary": "Summary of the day",
+      "gross": "Gross",
+      "refunded": "Refunded",
+      "net": "Net",
+      "pending": "Pending",
+      "payments_one": "{{count}} payment",
+      "payments_other": "{{count}} payments",
+      "pendingCount_one": "{{count}} payment still being checked",
+      "pendingCount_other": "{{count}} payments still being checked",
+      "pendingHint": "Not included in the gross",
+      "refundedHint": "Refunds completed on this day",
+      "byMensa": "Per mensa and till",
+      "column": {
+        "till": "Till",
+        "payments": "Payments",
+        "gross": "Gross",
+        "refunded": "Refunded",
+        "net": "Net",
+        "pending": "Pending"
+      },
+      "mensaTotal": "Mensa total",
+      "loading": "Loading…",
+      "loadingDay": "Loading {{date}}…",
+      "empty": "No payments on this day.",
+      "updatedAt": "Updated at {{time}}",
+      "checkedAt": "Refreshed every minute while this tab is open. Last checked at {{time}}.",
+      "error": {
+        "load": "The daily totals could not be loaded.",
+        "noAccess": "This account has no access.",
+        "offline": "No connection. Check the network and try again.",
+        "problem": "The server answered with an error ({{code}}).",
+        "stale": "Could not refresh. These are the numbers from {{time}}."
+      }
     },
     "attention": {
       "title": "Needs attention",

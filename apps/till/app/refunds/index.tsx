@@ -7,7 +7,7 @@
 // and the cashier is here, not there) or refunds (on the detail screen, which marks this list
 // stale when it does). Pull to refresh reads it again by hand.
 import { paymentsQuery, queryKeys } from '@mensa/api';
-import { formatCents } from '@mensa/domain';
+import { formatCents, startOfTodayBerlin } from '@mensa/domain';
 import { moneyLocaleFor, pickLanguage, useTranslation, type Language } from '@mensa/i18n';
 import { paymentStatus, refundStatus } from '@mensa/tokens';
 import { Button, StateMessage, StatusChip, useTheme } from '@mensa/ui';
@@ -30,7 +30,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { paymentTime, refundRowLabel } from '@/a11y/labels';
 import { api, serverClock } from '@/api';
 import { TopBar } from '@/menu/TopBar';
-import { startOfTodayBerlin } from '@/refunds/berlinTime';
 import type { SavedRefundIntent } from '@/refunds/intentStore';
 import {
   flattenRows,

@@ -1,0 +1,27 @@
+/* Material 3 outlined icon button: a 40 px circle with a 24 px icon. */
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--md-sys-color-outline);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+
+.iconButton:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 8%, transparent);
+}
+
+/* Unavailable (aria-disabled): M3's disabled look (38 % content, 12 % outline), still
+   focusable, so the focus ring shows where the keyboard is. */
+.iconButton[aria-disabled='true'] {
+  cursor: default;
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  background: transparent;
+}

@@ -11,15 +11,19 @@
 import type { StatusIcon } from '@mensa/tokens';
 import cancel from '@material-design-icons/svg/filled/cancel.svg?raw';
 import checkCircle from '@material-design-icons/svg/filled/check_circle.svg?raw';
+import chevronLeft from '@material-design-icons/svg/filled/chevron_left.svg?raw';
+import chevronRight from '@material-design-icons/svg/filled/chevron_right.svg?raw';
 import error from '@material-design-icons/svg/filled/error.svg?raw';
 import errorOutline from '@material-design-icons/svg/filled/error_outline.svg?raw';
 import helpOutline from '@material-design-icons/svg/filled/help_outline.svg?raw';
 import hourglassEmpty from '@material-design-icons/svg/filled/hourglass_empty.svg?raw';
 import hourglassTop from '@material-design-icons/svg/filled/hourglass_top.svg?raw';
 import logout from '@material-design-icons/svg/filled/logout.svg?raw';
+import refresh from '@material-design-icons/svg/filled/refresh.svg?raw';
 import schedule from '@material-design-icons/svg/filled/schedule.svg?raw';
 import sync from '@material-design-icons/svg/filled/sync.svg?raw';
 import timerOff from '@material-design-icons/svg/filled/timer_off.svg?raw';
+import today from '@material-design-icons/svg/filled/today.svg?raw';
 
 /** The status icons; `satisfies` makes a new StatusIcon in @mensa/tokens a compile error here. */
 const statusIcons = {
@@ -40,6 +44,12 @@ export const icons = {
   error,
   /** Sign out. */
   logout,
+  /** The totals page: previous day, next day, today. */
+  'chevron-left': chevronLeft,
+  'chevron-right': chevronRight,
+  today,
+  /** "Try again" after a failed load. */
+  refresh,
 } as const;
 
 export type IconName = keyof typeof icons;

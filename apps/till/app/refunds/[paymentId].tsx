@@ -8,7 +8,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { PaymentDetail } from '@mensa/api';
 import { cents, formatCents, type Cents } from '@mensa/domain';
-import { moneyLocaleFor, pickLanguage, useTranslation } from '@mensa/i18n';
+import { formatBerlinDateTime, moneyLocaleFor, pickLanguage, useTranslation } from '@mensa/i18n';
 import { paymentStatus, refundStatus } from '@mensa/tokens';
 import { Button, StateMessage, StatusChip, useAnnounceOnIos, useTheme } from '@mensa/ui';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -18,7 +18,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { paymentTime } from '@/a11y/labels';
 import { serverClock } from '@/api';
 import { TopBar } from '@/menu/TopBar';
-import { formatBerlinDateTime } from '@/refunds/berlinTime';
 import { failSentenceKey, refundBlock } from '@/refunds/detail';
 import { RefundForm } from '@/refunds/RefundForm';
 import type { RefundScreen } from '@/refunds/screen';

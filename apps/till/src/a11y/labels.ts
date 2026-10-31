@@ -6,12 +6,17 @@
 // The amounts are formatted exactly as on screen (formatCents): the speech engine reads
 // "1,10 €" / "€1.10" as money in the voice's language by itself.
 import type { MenuItem } from '@mensa/api';
-import { cents, formatCents } from '@mensa/domain';
-import { moneyLocaleFor, type Language, type useTranslation } from '@mensa/i18n';
+import { cents, formatCents, isTodayBerlin } from '@mensa/domain';
+import {
+  formatBerlinDateTime,
+  formatBerlinTime,
+  moneyLocaleFor,
+  type Language,
+  type useTranslation,
+} from '@mensa/i18n';
 import { paymentStatus } from '@mensa/tokens';
 import type { Totals } from '../menu/basket';
 import { itemName } from '../menu/mensa';
-import { formatBerlinDateTime, formatBerlinTime, isTodayBerlin } from '../refunds/berlinTime';
 import type { RefundRow } from '../refunds/list';
 
 /** The app's typed t(): the screens pass the one from useTranslation(), tests a real instance's. */

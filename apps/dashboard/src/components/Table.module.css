@@ -1,0 +1,64 @@
+/* A narrow window scrolls the table sideways inside this box instead of squeezing the
+   columns or widening the page. */
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  /* Fixed layout: the columns get their widths from the header row, not from the content, so
+     the tables of several mensas stacked on one page line up column for column. */
+  table-layout: fixed;
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+}
+
+.caption {
+  caption-side: top;
+  text-align: start;
+  padding-bottom: var(--md-sys-spacing-sm);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+  color: var(--md-sys-color-on-surface);
+}
+
+.table th,
+.table td {
+  padding: var(--md-sys-spacing-sm) var(--md-sys-spacing-md);
+  text-align: start;
+  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  white-space: nowrap;
+}
+
+.table thead th {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+}
+
+/* The name column is wider; the number columns share the rest equally. */
+.table thead th:first-child {
+  width: 25%;
+}
+
+/* Row headers read as names, not bold labels. */
+.table tbody th {
+  font-weight: inherit;
+}
+
+/* Amounts and counts: right-aligned with digits of equal width (tabular figures), so the
+   decimal commas of a column sit under each other and sizes compare at a glance. */
+.number {
+  text-align: end !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The totals row: set apart by weight and a stronger rule above it. */
+.table tfoot th,
+.table tfoot td {
+  font-weight: 500;
+  border-top: 2px solid var(--md-sys-color-outline);
+  border-bottom: none;
+}

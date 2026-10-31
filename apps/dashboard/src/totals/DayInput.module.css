@@ -1,0 +1,11 @@
+/* The native date input, sized and coloured like the Field inputs (40 px, outlined). */
+.input {
+  min-height: 40px;
+  padding: 0 var(--md-sys-spacing-md);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 4px;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}

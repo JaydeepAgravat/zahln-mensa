@@ -1,0 +1,57 @@
+/* The totals page: the day controls, the four figures, the mensa tables. */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--md-sys-spacing-sm);
+  margin-top: var(--md-sys-spacing-md);
+}
+
+.dateLabel {
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-lg);
+  margin-top: var(--md-sys-spacing-lg);
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-xl);
+}
+
+/* Four figures side by side on a desktop, two or one per line on a narrow window. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--md-sys-spacing-md);
+  margin: 0;
+}
+
+.tables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-xl);
+}
+
+.loading,
+.checked,
+.empty {
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.empty {
+  font-weight: 500;
+}
+
+/* The last day's numbers while the chosen day loads: dimmed, still readable, no blank page. */
+.stale {
+  opacity: 0.55;
+}

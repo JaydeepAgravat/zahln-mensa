@@ -5,9 +5,8 @@
 // page (null on the last). TanStack's useInfiniteQuery keeps the loaded pages as
 // `{ pages, pageParams }`; the cursor is the page param, never part of the query key.
 import type { Payment, PaymentFilters, PaymentPage, PriceGroup } from '@mensa/api';
-import { cents, mergeNewest, type Cents } from '@mensa/domain';
+import { cents, mergeNewest, startOfTodayBerlin, type Cents } from '@mensa/domain';
 import type { InfiniteData } from '@tanstack/react-query';
-import { startOfTodayBerlin } from './berlinTime';
 
 /**
  * 50 a page: the server's default. A busy till takes a few hundred payments a day, so the

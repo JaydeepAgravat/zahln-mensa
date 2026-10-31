@@ -212,7 +212,46 @@
     },
     "totals": {
       "title": "Tagesumsätze",
-      "intro": "Die Umsätze eines Tages nach Berliner Zeit, je Mensa und je Kasse, offene Zahlungen getrennt ausgewiesen."
+      "intro": "Die Umsätze eines Tages nach Berliner Zeit, je Mensa und je Kasse, offene Zahlungen getrennt ausgewiesen.",
+      "heading": "Tagesumsätze, {{date}}",
+      "controls": "Tag auswählen",
+      "day": "Tag",
+      "previous": "Vorheriger Tag",
+      "next": "Nächster Tag",
+      "today": "Heute",
+      "summary": "Überblick des Tages",
+      "gross": "Brutto",
+      "refunded": "Erstattet",
+      "net": "Netto",
+      "pending": "Ausstehend",
+      "payments_one": "{{count}} Zahlung",
+      "payments_other": "{{count}} Zahlungen",
+      "pendingCount_one": "{{count}} Zahlung wird noch geprüft",
+      "pendingCount_other": "{{count}} Zahlungen werden noch geprüft",
+      "pendingHint": "Nicht im Brutto enthalten",
+      "refundedHint": "An diesem Tag abgeschlossene Erstattungen",
+      "byMensa": "Je Mensa und Kasse",
+      "column": {
+        "till": "Kasse",
+        "payments": "Zahlungen",
+        "gross": "Brutto",
+        "refunded": "Erstattet",
+        "net": "Netto",
+        "pending": "Ausstehend"
+      },
+      "mensaTotal": "Summe Mensa",
+      "loading": "Wird geladen …",
+      "loadingDay": "{{date}} wird geladen …",
+      "empty": "An diesem Tag gab es keine Zahlungen.",
+      "updatedAt": "Aktualisiert um {{time}}",
+      "checkedAt": "Wird jede Minute aktualisiert, solange dieser Tab offen ist. Zuletzt geprüft um {{time}}.",
+      "error": {
+        "load": "Die Tagesumsätze konnten nicht geladen werden.",
+        "noAccess": "Dieses Konto hat keinen Zugriff.",
+        "offline": "Keine Verbindung. Bitte das Netzwerk prüfen und erneut versuchen.",
+        "problem": "Der Server hat mit einem Fehler geantwortet ({{code}}).",
+        "stale": "Aktualisieren fehlgeschlagen. Das sind die Zahlen von {{time}}."
+      }
     },
     "attention": {
       "title": "Klärungsbedarf",
