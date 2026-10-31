@@ -1,11 +1,12 @@
-// Where the app remembers WHO was signed in, so the next start can sign in again silently.
+// Where an app remembers WHO was signed in, so the next start can sign in again silently.
 //
 // Only the username is stored. The token is never stored: it lives in memory and dies with the
-// app (it expires after about 5 minutes anyway). The password is not stored either: in this
-// test environment it is a constant (see store.ts).
+// app (it expires after about 5 minutes anyway). The password is never stored either: the
+// session store keeps it in memory only (see store.ts).
 //
-// An interface, so the session store never imports a native module: the app passes the
-// SecureStore version (secureStoreCredentials.ts), tests pass memoryCredentials().
+// An interface, so the session store never imports a native module: each app passes its own
+// (SecureStore in the student app, MMKV in the till, memory in the dashboard), tests pass
+// memoryCredentials().
 
 /** The one thing the session store needs to keep across app starts. */
 export interface CredentialStore {
@@ -16,7 +17,10 @@ export interface CredentialStore {
   clear(): Promise<void>;
 }
 
-/** A CredentialStore in a variable, for tests. `initial` is a username stored "before start". */
+/**
+ * A CredentialStore in a variable: for tests, and for an app that must forget the user when it
+ * closes. `initial` is a username stored "before start".
+ */
 export function memoryCredentials(initial: string | null = null): CredentialStore {
   let username = initial;
   return {

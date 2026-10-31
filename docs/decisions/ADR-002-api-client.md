@@ -26,6 +26,8 @@ The client therefore has to: type every path, body and header from the spec; tel
 
 **One shared re-login.** If the app passes `onSessionExpired`, a 401 `session_expired` makes `call` log in again once per call and send the same request again (same key, same body), without using up a retry. `shareInFlight` gives every call that expires while a login is running the same login promise: three polls expiring together cause one login and three replays. If the login fails, the caller gets the original 401, which the pay reducer maps to `blocked: signed_out` and keeps the intent for later.
 
+**Session (31 Oct).** The session store moved from the student app into this package (`src/session/`), because the till uses it from S2 and the dashboard from S6. `createSessionApi(base, options)` builds the app's client and its `SessionStore` together: a second, token-less client does the logins, and every call that ends in 401 `unauthorized` or `invalid_credentials` signs out. The access token lives in memory only. The username lives in a `CredentialStore` the app provides (SecureStore in the student app, the till's MMKV, memory in the dashboard), so the package imports no native module. `signIn(username, password)` takes the password, and the store keeps it in a closure variable (not in the state the screens read, never in the `CredentialStore`) for the silent re-login on `session_expired`. After a restart only `passwordForRestore(username)` can give it back: the student app and the till return the seeded test password, the dashboard passes nothing, so a reload there shows the login form again. Each app keeps its own seeded users and `TEST_PASSWORD`; the package knows neither.
+
 **Fault switch** (`faults.ts`), a dev-only openapi-fetch middleware on its own entry point, `@mensa/api/faults`, not exported from `@mensa/api`. A dev panel edits a `FaultSettings` object; each fault is `off`, `once` or `always`, and only requests to our `baseUrl` (optionally narrowed by `match`) are touched.
 
 | Fault           | What it does                                                        | Plan failure it demonstrates                                      |
@@ -73,9 +75,9 @@ Bad, accepted:
 ## How to verify
 
 ```sh
-pnpm --filter @mensa/api test             # 151 tests, no network (scripted fake fetch)
+pnpm --filter @mensa/api test             # 187 tests, no network (scripted fake fetch)
 pnpm --filter @mensa/api generate:check   # passes; append a line to src/schema.d.ts and it fails
 pnpm check                                # includes generate:check, as CI and pre-push do
 ```
 
-Test files to read: `call.test.ts` (3 attempts, `retryable: false` believed, 8 s and 20 s limits, cancel), `session.test.ts` (one shared login, original 401 on failure), `endpoints.test.ts` (pay and refund not retried), `faults.test.ts` (each fault), `queries.test.ts` (`retry: false` on every factory).
+Test files to read: `call.test.ts` (3 attempts, `retryable: false` believed, 8 s and 20 s limits, cancel), `session.test.ts` (one shared login, original 401 on failure), `endpoints.test.ts` (pay and refund not retried), `faults.test.ts` (each fault), `queries.test.ts` (`retry: false` on every factory), `session/store.test.ts` (token and password in memory, restore with and without `passwordForRestore`), `session/createSessionApi.test.ts` (one re-login and replay, sign-out on `unauthorized`).

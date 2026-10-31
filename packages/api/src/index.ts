@@ -1,5 +1,7 @@
 // Public API of @mensa/api. Apps import from '@mensa/api' only, never from a file inside src.
-// Test helpers (fake fetch) live under '@mensa/api/testing' so app bundles never include them.
+// Test helpers (fake fetch) live under '@mensa/api/testing' and the dev-only fault switch under
+// '@mensa/api/faults', so app bundles never include them. The session store is production code
+// every app needs, so it is exported here with the rest.
 export type * from './types';
 export {
   ACCEPT,
@@ -51,3 +53,18 @@ export {
   queryKeys,
   type ApiQueryOptions,
 } from './queries';
+export {
+  createSessionApi,
+  type BaseApiConfig,
+  type SessionOptions,
+} from './session/createSessionApi';
+export { memoryCredentials, type CredentialStore } from './session/credentials';
+export { describeSignInFailure, type SignInError } from './session/signInError';
+export {
+  createSessionStore,
+  isAuthRejected,
+  type SessionState,
+  type SessionStore,
+  type SessionStoreDeps,
+  type SignInResult,
+} from './session/store';

@@ -1,14 +1,14 @@
 // The start screen when nobody is signed in: one big button per seeded payer account.
 // "(auth)" is a route group: the folder name groups the file but is not part of the URL
 // (this screen is "/pick-user"). The guard in app/_layout.tsx decides when it is shown.
+import { describeSignInFailure, type SignInError } from '@mensa/api';
 import { useTranslation } from '@mensa/i18n';
 import { Button, useTheme } from '@mensa/ui';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sessionStore } from '@/api';
-import { describeSignInFailure, type SignInError } from '@/session/signInError';
-import { SEEDED_USERS, type SeededUser } from '@/session/store';
+import { SEEDED_USERS, TEST_PASSWORD, type SeededUser } from '@/session/seededUsers';
 
 export default function PickUser() {
   const { t } = useTranslation();
@@ -20,7 +20,7 @@ export default function PickUser() {
   async function signIn(user: SeededUser) {
     setBusy(user);
     setFailed(null);
-    const result = await sessionStore.signIn(user);
+    const result = await sessionStore.signIn(user, TEST_PASSWORD);
     // On success there is nothing to do here: the store changes, the guard in _layout.tsx
     // swaps this screen for home, and this component goes away.
     if (!result.ok) setFailed({ user, error: describeSignInFailure(result.failure) });

@@ -17,7 +17,7 @@ export const HISTORY_KEY = 'history.firstPage';
 
 /**
  * What is stored. `owner` is the username that read it: the page is shown only to that user.
- * Sign-out clears it too (createAppApi's onSignOut), but a start that cannot sign the old user
+ * Sign-out clears it too (createSessionApi's onSignOut), but a start that cannot sign the old user
  * in again (offline) shows the start screen without a sign-out; another account picked there
  * must not see the previous user's payments, so `read` checks the owner as well.
  * `savedAt` (ms since 1970, phone time) becomes TanStack's dataUpdatedAt for this data.

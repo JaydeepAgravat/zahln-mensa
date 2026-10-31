@@ -1,8 +1,12 @@
-import { createApi, type ApiConfig, type Session } from '@mensa/api';
-import { createFakeFetch, json, networkError, problem } from '@mensa/api/testing';
 import { describe, expect, it } from 'vitest';
+import { createApi, type ApiConfig } from '../client';
+import { createFakeFetch, json, networkError, problem } from '../testing/fakeFetch';
+import type { Session } from '../types';
 import { memoryCredentials, type CredentialStore } from './credentials';
-import { createSessionStore, isAuthRejected, TEST_PASSWORD } from './store';
+import { createSessionStore, isAuthRejected, type SessionStoreDeps } from './store';
+
+// Any password: the store sends what it is given and never reads it.
+const PASSWORD = 'pw_test';
 
 const session = (token: string): Session => ({
   accessToken: token,
@@ -11,8 +15,18 @@ const session = (token: string): Session => ({
   user: { id: 'usr_student', displayName: 'Test Student', role: 'student', priceGroup: 'student' },
 });
 
-/** A store whose login client answers with `replies`, in order. */
+/**
+ * A store whose login client answers with `replies`, in order. It can restore with PASSWORD,
+ * like the two Expo apps; `withoutRestore` builds one that cannot, like the dashboard.
+ */
 function setup(credentials: CredentialStore, ...replies: Parameters<typeof createFakeFetch>) {
+  return build({ credentials, passwordForRestore: () => PASSWORD }, replies);
+}
+
+function build(
+  deps: Omit<SessionStoreDeps, 'loginApi'>,
+  replies: Parameters<typeof createFakeFetch>,
+) {
   const fake = createFakeFetch(...replies);
   const config: ApiConfig = {
     baseUrl: 'https://api.test',
@@ -23,8 +37,15 @@ function setup(credentials: CredentialStore, ...replies: Parameters<typeof creat
     // Retries wait for nothing, so a test never sleeps.
     sleep: () => Promise.resolve(),
   };
-  const store = createSessionStore({ loginApi: createApi(config), credentials });
+  const store = createSessionStore({ ...deps, loginApi: createApi(config) });
   return { fake, store };
+}
+
+function withoutRestore(
+  credentials: CredentialStore,
+  ...replies: Parameters<typeof createFakeFetch>
+) {
+  return build({ credentials }, replies);
 }
 
 describe('signIn', () => {
@@ -32,23 +53,32 @@ describe('signIn', () => {
     const credentials = memoryCredentials();
     const { fake, store } = setup(credentials, json(201, session('tok_1')));
 
-    expect(await store.signIn('student')).toEqual({ ok: true });
+    expect(await store.signIn('student', PASSWORD)).toEqual({ ok: true });
 
     expect(store.getToken()).toBe('tok_1');
     expect(store.getState()).toMatchObject({ status: 'signedIn', username: 'student' });
     expect(await credentials.getUsername()).toBe('student');
-    // The seeded password, sent as the login body.
-    expect(await fake.requests[0]?.json()).toEqual({
-      username: 'student',
-      password: TEST_PASSWORD,
-    });
+    // The password given to signIn, sent as the login body.
+    expect(await fake.requests[0]?.json()).toEqual({ username: 'student', password: PASSWORD });
+  });
+
+  it('keeps the password in memory only: not in the state, not in the CredentialStore', async () => {
+    const credentials = memoryCredentials();
+    const { store } = setup(credentials, json(201, session('tok_1')));
+
+    await store.signIn('student', 'pw_only_in_memory');
+
+    // The state is what every screen (and the dev tools) can read.
+    expect(JSON.stringify(store.getState())).not.toContain('pw_only_in_memory');
+    // A CredentialStore has no place for a password at all; the username is all it got.
+    expect(await credentials.getUsername()).toBe('student');
   });
 
   it('stores nothing when the server says invalid_credentials', async () => {
     const credentials = memoryCredentials();
     const { store } = setup(credentials, problem(401, 'invalid_credentials', false));
 
-    const result = await store.signIn('student');
+    const result = await store.signIn('student', PASSWORD);
 
     expect(result).toMatchObject({
       ok: false,
@@ -63,7 +93,7 @@ describe('signIn', () => {
     const seen: string[] = [];
     const stop = store.subscribe(() => seen.push(store.getState().status));
 
-    await store.signIn('student');
+    await store.signIn('student', PASSWORD);
     stop();
     await store.signOut();
 
@@ -75,7 +105,7 @@ describe('signOut', () => {
   it('forgets the token and the username', async () => {
     const credentials = memoryCredentials();
     const { store } = setup(credentials, json(201, session('tok_1')));
-    await store.signIn('student');
+    await store.signIn('student', PASSWORD);
 
     await store.signOut();
 
@@ -98,7 +128,7 @@ describe('signOut', () => {
       credentials: memoryCredentials(),
       onSignOut: () => seen.push(store.getState().status),
     });
-    await store.signIn('student');
+    await store.signIn('student', PASSWORD);
 
     await store.signOut();
 
@@ -118,11 +148,58 @@ describe('restore', () => {
     await store.restore();
 
     expect(store.getState()).toMatchObject({ status: 'signedIn', username: 'staff' });
-    expect(await fake.requests[0]?.json()).toEqual({ username: 'staff', password: TEST_PASSWORD });
+    expect(await fake.requests[0]?.json()).toEqual({ username: 'staff', password: PASSWORD });
   });
 
   it('stays signed out, without a request, when nobody is remembered', async () => {
     const { fake, store } = setup(memoryCredentials());
+
+    await store.restore();
+
+    expect(store.getState()).toEqual({ status: 'signedOut' });
+    expect(fake.requests).toHaveLength(0);
+  });
+
+  it('asks the app for the password of the remembered user', async () => {
+    const asked: string[] = [];
+    const { fake, store } = build(
+      {
+        credentials: memoryCredentials('cashier-campus-1'),
+        passwordForRestore: (username) => {
+          asked.push(username);
+          return 'pw_from_app';
+        },
+      },
+      [json(201, session('tok_1'))],
+    );
+
+    await store.restore();
+
+    expect(asked).toEqual(['cashier-campus-1']);
+    expect(await fake.requests[0]?.json()).toEqual({
+      username: 'cashier-campus-1',
+      password: 'pw_from_app',
+    });
+  });
+
+  it('stays signed out, without a request, when the app cannot give the password back', async () => {
+    // The dashboard's case: it passes no passwordForRestore, so a reload shows the login form.
+    const credentials = memoryCredentials('finance');
+    const { fake, store } = withoutRestore(credentials);
+
+    await store.restore();
+
+    expect(store.getState()).toEqual({ status: 'signedOut' });
+    expect(fake.requests).toHaveLength(0);
+    // Not forgotten: nothing was wrong with the user, the app only lacks the password.
+    expect(await credentials.getUsername()).toBe('finance');
+  });
+
+  it('stays signed out when passwordForRestore answers null', async () => {
+    const { fake, store } = build(
+      { credentials: memoryCredentials('student'), passwordForRestore: () => null },
+      [],
+    );
 
     await store.restore();
 
@@ -175,10 +252,38 @@ describe('reLogin', () => {
       json(201, session('tok_1')),
       json(201, session('tok_2')),
     );
-    await store.signIn('student');
+    await store.signIn('student', PASSWORD);
 
     expect(await store.reLogin()).toBe(true);
     expect(store.getToken()).toBe('tok_2');
+  });
+
+  it('logs in again with the password given at sign-in', async () => {
+    const { fake, store } = setup(
+      memoryCredentials(),
+      json(201, session('tok_1')),
+      json(201, session('tok_2')),
+    );
+    await store.signIn('cashier-nord-1', 'pw_typed');
+
+    await store.reLogin();
+
+    expect(await fake.requests[1]?.json()).toEqual({
+      username: 'cashier-nord-1',
+      password: 'pw_typed',
+    });
+  });
+
+  it('logs in again with the restored password after a restart', async () => {
+    const { fake, store } = setup(
+      memoryCredentials('staff'),
+      json(201, session('tok_1')),
+      json(201, session('tok_2')),
+    );
+    await store.restore();
+
+    expect(await store.reLogin()).toBe(true);
+    expect(await fake.requests[1]?.json()).toEqual({ username: 'staff', password: PASSWORD });
   });
 
   it('signs out when the server rejects the login', async () => {
@@ -188,7 +293,7 @@ describe('reLogin', () => {
       json(201, session('tok_1')),
       problem(401, 'invalid_credentials', false),
     );
-    await store.signIn('student');
+    await store.signIn('student', PASSWORD);
 
     expect(await store.reLogin()).toBe(false);
     expect(store.getState()).toEqual({ status: 'signedOut' });
@@ -201,7 +306,7 @@ describe('reLogin', () => {
       json(201, session('tok_1')),
       json(201, session('tok_2')),
     );
-    await store.signIn('student');
+    await store.signIn('student', PASSWORD);
 
     const pending = store.reLogin();
     await store.signOut();

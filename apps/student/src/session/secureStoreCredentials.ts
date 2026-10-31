@@ -3,8 +3,8 @@
 //
 // A username is not very secret, but it is what lets the app sign someone in without asking, so
 // it gets the strictest storage the platform has. Production would keep a refresh token here.
+import type { CredentialStore } from '@mensa/api';
 import * as SecureStore from 'expo-secure-store';
-import type { CredentialStore } from './credentials';
 
 // SecureStore keys may contain only letters, digits, '.', '-' and '_'.
 const USERNAME_KEY = 'session.username';

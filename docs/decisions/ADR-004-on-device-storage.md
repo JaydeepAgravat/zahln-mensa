@@ -19,20 +19,20 @@ Who was signed in must also survive a restart, so the app can sign in again sile
 
 **What lives where:**
 
-| Data                  | Where                            | Notes                                                                                     |
-| --------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| Access token          | memory only (`session/store.ts`) | Expires after about 5 min; never written to disk. A restart signs in again.               |
-| Username              | SecureStore `session.username`   | Same options as the MMKV key; cleared on sign-out.                                        |
-| Password              | the constant `TEST_PASSWORD`     | ZAHLN's seeded test environment; see below.                                               |
-| Pay intent            | MMKV `payIntent`                 | One slot, with `owner`; written before the POST, cleared on a final answer for its order. |
-| First page of History | MMKV `history.firstPage`         | Six row fields, `owner` and `savedAt`; cleared on sign-out.                               |
-| Chosen language       | MMKV `language`                  | `de` or `en`; anything else reads as "no choice".                                         |
+| Data                  | Where                                                                                               | Notes                                                                                     |
+| --------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Access token          | memory only (`@mensa/api`, `session/store.ts`)                                                      | Expires after about 5 min; never written to disk. A restart signs in again.               |
+| Username              | SecureStore `session.username`                                                                      | Same options as the MMKV key; cleared on sign-out.                                        |
+| Password              | the constant `TEST_PASSWORD` (`apps/student/src/session/seededUsers.ts`), in memory while signed in | ZAHLN's seeded test environment; see below.                                               |
+| Pay intent            | MMKV `payIntent`                                                                                    | One slot, with `owner`; written before the POST, cleared on a final answer for its order. |
+| First page of History | MMKV `history.firstPage`                                                                            | Six row fields, `owner` and `savedAt`; cleared on sign-out.                               |
+| Chosen language       | MMKV `language`                                                                                     | `de` or `en`; anything else reads as "no choice".                                         |
 
 **The test password is a constant** because every seeded user of ZAHLN's test environment has the same published password; there is nothing to protect. A production app would never embed a password: it would ask for it once, and better keep a device-bound, revocable refresh token in SecureStore.
 
 **Small interfaces, a memory fallback.** The stores take a three-method `KeyValueStorage` slice (`getString`, `set`, `remove`), so they run in Node tests and could move to another store without changes (`keyValue.ts`). `IntentStore` has `read`, `write`, `clear` (`intentStore.ts`). If SecureStore cannot be used at start, `prepareStorage` (`appStorage.ts`) logs a warning and keeps everything in memory for that run: paying still works; resume after a kill and the saved language do not.
 
-**Validated reads, an owner on every record.** `parseSavedIntent` and `parseCachedHistory` check every field and return null for anything broken: a half-read intent would decide which key is replayed and what amount is shown. Only the intent's owner resumes it (`resumeTarget`): another account replaying it would send the owner's key with its own token. History's cache is shown only to its owner, because an offline start can show the start screen without a sign-out. Sign-out clears the cache on disk (`onSignOut` in `createAppApi`) and TanStack's memory (`queryClient.clear()`).
+**Validated reads, an owner on every record.** `parseSavedIntent` and `parseCachedHistory` check every field and return null for anything broken: a half-read intent would decide which key is replayed and what amount is shown. Only the intent's owner resumes it (`resumeTarget`): another account replaying it would send the owner's key with its own token. History's cache is shown only to its owner, because an offline start can show the start screen without a sign-out. Sign-out clears the cache on disk (`onSignOut` in `createSessionApi`) and TanStack's memory (`queryClient.clear()`).
 
 **No Android cloud backup:** `allowBackup: false` in `app.config.ts`, so the session and intents are never restored onto another phone.
 
@@ -68,7 +68,7 @@ Bad, accepted:
 pnpm --filter @mensa/student test   # 293 tests, no device
 ```
 
-Tests to read: `storage/intentStore.test.ts` (round trip, survives a restart, a corrupt or incomplete value reads as null), `storage/historyCache.test.ts` (owner check, validation), `storage/language.test.ts`, `session/store.test.ts` (token in memory, username stored and cleared), `pay/effects.test.ts` (`storeUpdate`: write, clear only for this order), `pay/resume.test.ts` (only the owner resumes).
+Tests to read: `storage/intentStore.test.ts` (round trip, survives a restart, a corrupt or incomplete value reads as null), `storage/historyCache.test.ts` (owner check, validation), `storage/language.test.ts`, `packages/api/src/session/store.test.ts` (token in memory, username stored and cleared), `pay/effects.test.ts` (`storeUpdate`: write, clear only for this order), `pay/resume.test.ts` (only the owner resumes).
 
 On a dev build with Rozenite (`pnpm --filter @mensa/student dev:rozenite`), the storage panel or its command-line agent shows the intent being written before the POST and removed after the final answer. On the Android emulator, with `EXPO_PUBLIC_FAULTS="drop=once"` holding the POST open:
 

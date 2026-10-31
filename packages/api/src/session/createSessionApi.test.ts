@@ -1,11 +1,12 @@
 // The wiring between the API client and the session store, end to end through a real
 // createApi and a scripted fake server.
-import type { AppConfig, Session } from '@mensa/api';
-import { createFakeFetch, json, problem } from '@mensa/api/testing';
 import { describe, expect, it } from 'vitest';
-import { memoryCredentials } from '../session/credentials';
-import { TEST_PASSWORD } from '../session/store';
-import { createAppApi } from './createAppApi';
+import { createFakeFetch, json, problem } from '../testing/fakeFetch';
+import type { AppConfig, Session } from '../types';
+import { createSessionApi } from './createSessionApi';
+import { memoryCredentials } from './credentials';
+
+const PASSWORD = 'pw_test';
 
 const session = (token: string): Session => ({
   accessToken: token,
@@ -18,7 +19,7 @@ const appConfig: AppConfig = { minAppVersion: '1.0.0', paymentsEnabled: true };
 function setup(...replies: Parameters<typeof createFakeFetch>) {
   const fake = createFakeFetch(...replies);
   const credentials = memoryCredentials();
-  const { api, sessionStore } = createAppApi(
+  const { api, sessionStore } = createSessionApi(
     {
       baseUrl: 'https://api.test',
       candidateId: 'c_test',
@@ -26,19 +27,19 @@ function setup(...replies: Parameters<typeof createFakeFetch>) {
       fetch: fake.fetch,
       sleep: () => Promise.resolve(),
     },
-    credentials,
+    { credentials },
   );
   const getConfig = () => api.call((signal) => api.raw.GET('/config', { signal }), { safe: true });
   return { fake, credentials, sessionStore, getConfig };
 }
 
-describe('createAppApi', () => {
+describe('createSessionApi', () => {
   it('sends the token of the signed-in user, and no token on the login itself', async () => {
     const { fake, sessionStore, getConfig } = setup(
       json(201, session('tok_1')),
       json(200, appConfig),
     );
-    await sessionStore.signIn('student');
+    await sessionStore.signIn('student', PASSWORD);
 
     await getConfig();
 
@@ -56,7 +57,7 @@ describe('createAppApi', () => {
       json(201, session('tok_new')), // the silent re-login
       json(200, appConfig), // the replay
     );
-    await sessionStore.signIn('student');
+    await sessionStore.signIn('student', PASSWORD);
 
     const result = await getConfig();
 
@@ -70,11 +71,8 @@ describe('createAppApi', () => {
       'POST /sessions null',
       'GET /config Bearer tok_new',
     ]);
-    // Exactly one re-login, as the stored user, with the seeded password.
-    expect(await fake.requests[2]?.json()).toEqual({
-      username: 'student',
-      password: TEST_PASSWORD,
-    });
+    // Exactly one re-login, as the signed-in user, with the password kept in memory.
+    expect(await fake.requests[2]?.json()).toEqual({ username: 'student', password: PASSWORD });
     expect(sessionStore.getToken()).toBe('tok_new');
   });
 
@@ -83,7 +81,7 @@ describe('createAppApi', () => {
       json(201, session('tok_1')),
       problem(401, 'unauthorized', false),
     );
-    await sessionStore.signIn('student');
+    await sessionStore.signIn('student', PASSWORD);
 
     const result = await getConfig();
 
@@ -101,7 +99,7 @@ describe('createAppApi', () => {
       problem(503, 'unavailable', true),
       problem(503, 'unavailable', true),
     );
-    await sessionStore.signIn('student');
+    await sessionStore.signIn('student', PASSWORD);
 
     const result = await getConfig();
 

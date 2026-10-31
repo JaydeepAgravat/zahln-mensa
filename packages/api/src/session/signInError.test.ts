@@ -1,5 +1,5 @@
-import type { ApiFailure } from '@mensa/api';
 import { describe, expect, it } from 'vitest';
+import type { ApiFailure } from '../errors';
 import { describeSignInFailure } from './signInError';
 
 const http = (status: number, code: string): ApiFailure => ({

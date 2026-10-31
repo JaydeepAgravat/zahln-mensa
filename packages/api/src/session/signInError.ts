@@ -1,6 +1,7 @@
-// Turns a failed sign-in into what the start screen should say. Pure, so it is unit-tested;
-// the screen only maps each kind to a translated text.
-import type { ApiFailure } from '@mensa/api';
+// Turns a failed sign-in into what a sign-in screen should say (the student's pick-user, the
+// till's cashier list, the dashboard's login form). Pure, so it is unit-tested; each screen only
+// maps each kind to a translated text.
+import type { ApiFailure } from '../errors';
 import { isAuthRejected } from './store';
 
 export type SignInError =
