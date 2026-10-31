@@ -1,0 +1,23 @@
+# Response headers for Cloudflare Pages (S11). Vite copies public/ into dist/ unchanged, and
+# Pages reads dist/_headers at deploy time; the file itself is never served.
+# `pnpm preview` reads the /* block below too (vite.config.ts), so the local build is served
+# with the same policy. One source of truth: change a header here, nowhere else.
+# There is no _redirects: Pages answers a path with no file (a reload of /payments/pay_…) with
+# index.html by itself, as long as the build has no top-level 404.html. A `/* /index.html 200`
+# rule is rejected by Pages as an infinite loop.
+
+/*
+  # Never guess a file's type from its bytes: a .txt that looks like HTML stays text.
+  X-Content-Type-Options: nosniff
+  # Other sites see only our origin in Referer, never a path like /payments/pay_….
+  Referrer-Policy: strict-origin-when-cross-origin
+  # No other site may show the dashboard in a frame (clickjacking). Old-browser twin of
+  # frame-ancestors below.
+  X-Frame-Options: DENY
+  # The dashboard never needs the camera, the microphone or the location; nothing may ask.
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  # Only our own files may run or style the page, and it may only talk to itself and the API.
+  # No 'unsafe-inline': the build has no inline script or <style>, React sets style props
+  # through the DOM (not covered by CSP) and the icons' SVG has no style attribute.
+  # Change connect-src together with VITE_API_URL (and for Sentry, day 4).
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://dev.zahln.de; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

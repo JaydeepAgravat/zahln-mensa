@@ -1,0 +1,98 @@
+# Deploys the dashboard to Cloudflare Pages. A reusable workflow: it never starts on its own,
+# ci.yml calls it from a job that `needs` the checks, so what goes live is always a commit
+# whose format, typecheck, lint, tests and build passed. (Two files triggered by the same push
+# would run side by side; `workflow_run` could chain them, but its run is detached from the
+# commit's checks and its `github.sha` is the default branch's head. A call keeps one graph.)
+name: Deploy dashboard
+
+on:
+  workflow_call:
+    # The caller passes exactly these two; nothing else of the repo's secrets reaches this file.
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+
+# Least privilege: the token may only read the code; Cloudflare is reached with its own token.
+permissions:
+  contents: read
+
+env:
+  # One place for the project name and the exact wrangler version (pinned, like every other
+  # tool; `npx` fetches exactly this version).
+  PAGES_PROJECT: zahln-mensa-dashboard
+  WRANGLER: wrangler@4.156.0
+  # wrangler sends anonymous usage data by default; switch it off, like Turbo's in ci.yml.
+  WRANGLER_SEND_METRICS: false
+  DO_NOT_TRACK: 1
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Never two deploys at once, and never cut one off: a newer one waits for the running one.
+    # (A queued one is replaced by a still newer one, so the latest commit always wins.)
+    concurrency:
+      group: deploy-dashboard
+      cancel-in-progress: false
+    # A GitHub environment: the run page shows a "production" box with this link, and the
+    # repo's Deployments list keeps a history of what went live from which commit.
+    environment:
+      name: production
+      url: https://zahln-mensa-dashboard.pages.dev
+    steps:
+      # The same setup as the check job: this job runs on a fresh machine of its own.
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # The README's build command, from source and without the Turbo cache, so what goes
+      # live is built from this commit in this job. The API root is the default in
+      # src/config.ts (https://dev.zahln.de); another API would be set here as
+      # `env: VITE_API_URL: ${{ vars.VITE_API_URL }}` (a repository variable, not a secret:
+      # it ends up in the public bundle), together with connect-src in public/_headers.
+      - run: pnpm --filter @mensa/dashboard build
+
+      # `pages project create` fails if the project exists, so look first. Only the first
+      # deploy ever creates it; any other failure (a bad token, a typo) still fails the job.
+      - name: Create the Pages project if it does not exist
+        # The scoped Cloudflare token (Pages: Edit) and the account it acts in, given only to
+        # the two wrangler steps: `pnpm install` and the build run third-party code and never
+        # see them. GitHub masks secret values in the log.
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          projects=$(npx --yes "$WRANGLER" pages project list --json)
+          if jq -e --arg name "$PAGES_PROJECT" 'any(.[]; .["Project Name"] == $name)' <<<"$projects" >/dev/null; then
+            echo "Pages project $PAGES_PROJECT exists."
+          else
+            npx --yes "$WRANGLER" pages project create "$PAGES_PROJECT" --production-branch main
+          fi
+
+      # Upload dist/ (with _headers) as a new production deployment. Branch, commit and
+      # subject label it in Cloudflare's deployment list; a rollback picks one from there.
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: >-
+          npx --yes "$WRANGLER" pages deploy apps/dashboard/dist
+          --project-name "$PAGES_PROJECT"
+          --branch main
+          --commit-hash "$GITHUB_SHA"
+          --commit-message "$(git log -1 --format=%s)"
+
+      # Put the link on the run's summary page.
+      - name: Write the URL to the run summary
+        run: |
+          {
+            echo "### Dashboard deployed"
+            echo ""
+            echo "https://$PAGES_PROJECT.pages.dev (commit \`${GITHUB_SHA::7}\`)"
+          } >> "$GITHUB_STEP_SUMMARY"
