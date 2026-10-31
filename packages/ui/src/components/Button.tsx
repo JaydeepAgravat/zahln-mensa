@@ -13,6 +13,11 @@ interface ButtonProps {
   busy?: boolean;
   /** What happens on a tap, when the label alone does not say it ("Asks for your fingerprint …"). */
   hint?: string;
+  /**
+   * 56 dp instead of 48: the one action a screen exists for, tapped many times an hour (the
+   * till's "Next order"). A bigger target is faster to hit without looking.
+   */
+  large?: boolean;
 }
 
 export function Button({
@@ -22,6 +27,7 @@ export function Button({
   disabled = false,
   busy = false,
   hint,
+  large = false,
 }: ButtonProps) {
   const { colors, spacing, type } = useTheme();
   const filled = variant === 'filled';
@@ -35,6 +41,7 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        large && styles.large,
         // Vertical padding only matters once the label wraps: one line is 20 + 2 × 8 = 36 dp,
         // still inside the 48 dp minimum, so normal-size buttons look exactly as before.
         { paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
@@ -66,6 +73,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'stretch',
   },
+  large: { minHeight: 56, borderRadius: 28 },
   // A wrapped label stays centred under itself.
   label: { textAlign: 'center' },
 });

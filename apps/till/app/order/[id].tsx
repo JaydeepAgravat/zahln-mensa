@@ -7,7 +7,7 @@
 // /orders/{id}'s key, so this screen draws at once. From there the same query polls the
 // order (2 s, then 5 s, see poll.ts) until it is paid or expired, and every read goes to the
 // order flow as ORDER_READ: the reducer (intent.ts) decides what the screen shows.
-import { orderQuery, type Order } from '@mensa/api';
+import { orderQuery, paymentQuery, type Order, type PaymentDetail } from '@mensa/api';
 import { cents, formatCents } from '@mensa/domain';
 import { moneyLocaleFor, pickLanguage, useTranslation } from '@mensa/i18n';
 import { orderStatus } from '@mensa/tokens';
@@ -22,7 +22,7 @@ import {
   useTheme,
 } from '@mensa/ui';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useEffectEvent } from 'react';
 import {
@@ -40,8 +40,10 @@ import { api, serverClock } from '@/api';
 import { TopBar } from '@/menu/TopBar';
 import { orderOnScreen, type OrderShown } from '@/order/intent';
 import { OrderQr } from '@/order/OrderQr';
+import { PaidPanel } from '@/order/PaidPanel';
 import { keepNewest, orderPollMs, pollsSinceChange } from '@/order/poll';
 import { endOrder, forgetOrder, orderFlow, useOrderFlow } from '@/order/useOrderIntent';
+import { paymentPollMs, receiptFor } from '@/order/receipt';
 import { useSession } from '@/session/useSession';
 
 /**
@@ -83,7 +85,9 @@ export default function OrderScreen() {
   // and the read that arrived first is sent again once the flow is waiting for it.
   // useEffectEvent reads the newest data without making the object a dependency.
   const data = query.data;
-  const held = orderOnScreen(flow, id, data)?.held ?? false;
+  // What the screen shows: the flow's state when it holds this order, else the read's own.
+  const shown = orderOnScreen(flow, id, data);
+  const held = shown?.held ?? false;
   const readKey = data === undefined ? null : `${held}:${data.version}:${data.status}`;
   const sendRead = useEffectEvent(() => {
     if (query.data !== undefined) orderFlow.dispatch({ type: 'ORDER_READ', order: query.data });
@@ -91,6 +95,32 @@ export default function OrderScreen() {
   useEffect(() => {
     if (readKey !== null) sendRead();
   }, [readKey]);
+
+  // The payment of a paying or paid order (GET /payments/{paymentId}, which a cashier may read
+  // for a payment at their till): its amount, price group and payer for the result. Read while
+  // `paying` too, so the details are usually there the moment the order says paid. Polled only
+  // while it says pending, then never again. useQueries with a list of zero or one: no payment
+  // id, no query at all (and a new id after a declined try is simply another query).
+  const paymentId =
+    shown !== null && (shown.state.kind === 'paying' || shown.state.kind === 'paid')
+      ? (shown.state.order.paymentId ?? null)
+      : null;
+  const [paymentRead] = useQueries({
+    queries: (paymentId === null ? [] : [paymentId]).map((pid) =>
+      // queryOptions() only adds types: inside a .map(), TanStack cannot infer what
+      // refetchInterval's `polled` holds without it.
+      queryOptions({
+        ...paymentQuery(api, pid),
+        // The same version guard as the order: a lower version never replaces what is stored.
+        structuralSharing: keepNewest<PaymentDetail>,
+        refetchInterval: (polled) =>
+          paymentPollMs(polled.state.data?.status, pollsSinceChange(polled)),
+        // Same reason as the order poll above.
+        refetchIntervalInBackground: true,
+      }),
+    ),
+  });
+  const payment = paymentRead?.data;
 
   // Android's Back button does nothing here: the way out is "New order" / "Cancel order",
   // which also forget the order. A Back that left the order on disk and the flow `open` would
@@ -113,11 +143,11 @@ export default function OrderScreen() {
     else router.replace('/');
   }
 
-  const shown = orderOnScreen(flow, id, data);
-
   function body() {
     if (shown !== null) {
-      return <OrderView shown={shown.state} held={shown.held} onFinish={finish} />;
+      return (
+        <OrderView shown={shown.state} held={shown.held} payment={payment} onFinish={finish} />
+      );
     }
     if (query.isError) {
       return (
@@ -159,11 +189,13 @@ interface OrderViewProps {
   shown: OrderShown;
   /** The flow holds this order: its countdown may dispatch TIMED_OUT. */
   held: boolean;
+  /** The newest read of the order's payment, once there is one. */
+  payment: PaymentDetail | undefined;
   onFinish: () => void;
 }
 
 /** The order in its current state: QR code, "paying", "paid" or "expired", and the lines. */
-function OrderView({ shown, held, onFinish }: OrderViewProps) {
+function OrderView({ shown, held, payment, onFinish }: OrderViewProps) {
   const { t, i18n } = useTranslation();
   const { colors, spacing, type } = useTheme();
   const language = pickLanguage([i18n.language]);
@@ -222,7 +254,7 @@ function OrderView({ shown, held, onFinish }: OrderViewProps) {
       case 'paying':
         return <PayingPanel />;
       case 'paid':
-        return <PaidPanel onFinish={onFinish} />;
+        return <PaidPanel receipt={receiptFor(order, payment)} onNext={onFinish} />;
       case 'open':
         return (
           <>
@@ -403,39 +435,6 @@ function PayingPanel() {
         <Text style={[type.bodyLarge, styles.centered, { color: colors.onSurfaceVariant }]}>
           {hint}
         </Text>
-      </View>
-    </View>
-  );
-}
-
-/** The order is paid: the success panel and the way on to the next order. */
-function PaidPanel({ onFinish }: { onFinish: () => void }) {
-  const { t } = useTranslation();
-  const { colors, spacing, type } = useTheme();
-  const title = t('till.order.paid');
-  useAnnounceOnIos(title);
-  return (
-    <View style={[styles.panel, { gap: spacing.lg }]}>
-      <MaterialIcons
-        name="check-circle"
-        size={72}
-        color={colors.success}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      />
-      <View accessible accessibilityLiveRegion="polite" style={[styles.panel, { gap: spacing.sm }]}>
-        <Text
-          accessibilityRole="header"
-          style={[type.displaySmall, styles.centered, { color: colors.success }]}
-        >
-          {title}
-        </Text>
-        <Text style={[type.bodyLarge, styles.centered, { color: colors.onSurfaceVariant }]}>
-          {t('till.order.paidHint')}
-        </Text>
-      </View>
-      <View style={styles.retry}>
-        <Button label={t('till.order.newOrder')} onPress={onFinish} />
       </View>
     </View>
   );
