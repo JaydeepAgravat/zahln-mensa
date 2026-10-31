@@ -2,6 +2,15 @@
 
 A pnpm + Turborepo monorepo for the ZAHLN Mensa payment apps: a student app, a till app and a web dashboard.
 
+## What is built
+
+- **Student app** (`apps/student`, Expo, Android and iOS): sign in, scan the till's QR code, review the order, pay with a persisted idempotency key that survives lost answers and a kill, History with payment details.
+- **Till app** (`apps/till`, Expo, Android tablet, iPad and the browser): cashier login, the mensa's menu with three prices, ring up an order and show its QR code, follow it until it is paid or expired, refunds in full or in part.
+- **Finance dashboard** (`apps/dashboard`, Vite + React): daily totals per mensa and till, payments that need attention, payment search, payment detail with its history, CSV export. Live at <https://zahln-mensa-dashboard.pages.dev>.
+- **Shared packages** (`packages/`): `domain` (money, versions, the pay and refund reducers, the Berlin day), `api` (typed client, retries, session store), `i18n` (German and English), `tokens` (Material 3 colours, spacing and type), `ui` (React Native components for both Expo apps), `config`.
+
+`pnpm check` runs 1253 tests (domain 228, api 188, tokens 55, i18n 40, ui 22, student 255, till 251, dashboard 214). How each day went is in [`docs/journal/`](docs/journal/).
+
 ## Docs
 
 - [`docs/decisions/`](docs/decisions/): architecture decision records (ADRs), one per decision, with the alternatives we rejected.
