@@ -4,12 +4,12 @@ A pnpm + Turborepo monorepo for the ZAHLN Mensa payment apps: a student app, a t
 
 ## Share
 
-| What                  | Link                                                                    |
-| --------------------- | ----------------------------------------------------------------------- |
-| Student app (Android) | APK: _EAS build link to follow_                                         |
-| Till app (Android)    | APK: _EAS build link to follow_                                         |
-| Till in the browser   | <https://zahln-mensa-till.pages.dev> (pick a till; no password to type) |
-| Finance dashboard     | <https://zahln-mensa-dashboard.pages.dev> (`finance` / `test1234`)      |
+| What                  | Link                                                                                                                                                                                                                                                                 |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Student app (Android) | [APK](https://expo.dev/artifacts/eas/__g6ZPTPHdvS8kJ5YQTLcMh-beLkS03eYTdoXbmYH7s.apk) from [EAS build b23d391c](https://expo.dev/accounts/jaydeepagravat/projects/zahln-mensa-student/builds/b23d391c-e652-4c55-b133-33386b50c4ad) (`student`, `staff` or `guest`)   |
+| Till app (Android)    | [APK](https://expo.dev/artifacts/eas/dPxWvHvOjHdsyd_4JkmE1zOxACp8TZ-U9oLMVTyl158.apk) from [EAS build 6ec2bc91](https://expo.dev/accounts/jaydeepagravat/projects/zahln-mensa-till/builds/6ec2bc91-14c9-48ba-aaf7-e7014bae6c25) (a tablet in landscape; pick a till) |
+| Till in the browser   | <https://zahln-mensa-till.pages.dev> (pick a till; no password to type)                                                                                                                                                                                              |
+| Finance dashboard     | <https://zahln-mensa-dashboard.pages.dev> (`finance` / `test1234`)                                                                                                                                                                                                   |
 
 All four talk to ZAHLN's test server (`https://dev.zahln.de`) with the seeded test accounts.
 
