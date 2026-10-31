@@ -9,6 +9,7 @@
 // The keys use the Expo apps' spelling (hyphens, 'check-circle'), so the status styles in
 // @mensa/tokens name icons the same way on both platforms; the files use underscores.
 import type { StatusIcon } from '@mensa/tokens';
+import arrowBack from '@material-design-icons/svg/filled/arrow_back.svg?raw';
 import cancel from '@material-design-icons/svg/filled/cancel.svg?raw';
 import checkCircle from '@material-design-icons/svg/filled/check_circle.svg?raw';
 import chevronLeft from '@material-design-icons/svg/filled/chevron_left.svg?raw';
@@ -18,10 +19,12 @@ import errorOutline from '@material-design-icons/svg/filled/error_outline.svg?ra
 import helpOutline from '@material-design-icons/svg/filled/help_outline.svg?raw';
 import hourglassEmpty from '@material-design-icons/svg/filled/hourglass_empty.svg?raw';
 import hourglassTop from '@material-design-icons/svg/filled/hourglass_top.svg?raw';
+import lock from '@material-design-icons/svg/filled/lock.svg?raw';
 import logout from '@material-design-icons/svg/filled/logout.svg?raw';
 import refresh from '@material-design-icons/svg/filled/refresh.svg?raw';
 import schedule from '@material-design-icons/svg/filled/schedule.svg?raw';
 import search from '@material-design-icons/svg/filled/search.svg?raw';
+import searchOff from '@material-design-icons/svg/filled/search_off.svg?raw';
 import sync from '@material-design-icons/svg/filled/sync.svg?raw';
 import timerOff from '@material-design-icons/svg/filled/timer_off.svg?raw';
 import today from '@material-design-icons/svg/filled/today.svg?raw';
@@ -53,6 +56,10 @@ export const icons = {
   refresh,
   /** The payment search's submit button. */
   search,
+  /** The payment detail: "Back to the list", "Payment not found", "may not see this payment". */
+  'arrow-back': arrowBack,
+  'search-off': searchOff,
+  lock,
 } as const;
 
 export type IconName = keyof typeof icons;

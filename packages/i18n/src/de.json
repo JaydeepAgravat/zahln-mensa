@@ -313,9 +313,59 @@
       },
       "place": "{{mensa}} / {{till}}"
     },
-    "payment": {
-      "title": "Zahlung {{id}}",
-      "intro": "Die Positionen, die Erstattungen und der vollständige Verlauf dieser Zahlung."
+    "detail": {
+      "documentTitle": "Zahlung {{id}} · {{app}}",
+      "eyebrow": "Zahlung",
+      "back": "Zurück zur Liste",
+      "loading": "Die Zahlung wird geladen …",
+      "notFound": "Zahlung nicht gefunden",
+      "notFoundHint": "Es gibt keine Zahlung mit der ID {{id}}. Bitte die ID prüfen oder die Zahlung aus einer Liste öffnen.",
+      "forbidden": "Dieses Konto darf diese Zahlung nicht sehen.",
+      "error": {
+        "load": "Die Zahlung konnte nicht geladen werden.",
+        "stale": "Aktualisieren fehlgeschlagen. So stand die Zahlung um {{time}}."
+      },
+      "checkedAt": "Zuletzt geprüft um {{time}}. Wird aktualisiert, bis die Zahlung und ihre Erstattungen abgeschlossen sind.",
+      "facts": "Angaben zur Zahlung",
+      "payer": "Zahlende Person",
+      "payerValue": "{{group}} · {{name}}",
+      "place": "Mensa / Kasse",
+      "order": "Bestellung",
+      "created": "Erstellt",
+      "updated": "Geändert",
+      "items": {
+        "title": "Positionen",
+        "caption": "Was gekauft wurde",
+        "column": {
+          "item": "Artikel",
+          "quantity": "Menge",
+          "unitPrice": "Einzelpreis",
+          "lineTotal": "Summe"
+        },
+        "total": "Berechneter Betrag",
+        "mismatch": "Die Positionen ergeben nicht den Betrag: Sie ergeben {{sum}}, die Zahlung lautet auf {{amount}}. Der berechnete Betrag ist der des Servers."
+      },
+      "refunds": {
+        "title": "Erstattungen",
+        "caption": "Erstattungen dieser Zahlung, älteste zuerst",
+        "column": {
+          "refund": "Erstattung",
+          "amount": "Betrag",
+          "status": "Status",
+          "reason": "Grund",
+          "requested": "Angefragt",
+          "updated": "Geändert"
+        },
+        "noReason": "—",
+        "noReasonLabel": "Kein Grund angegeben",
+        "summary": "Erstattet {{refunded}} · ausstehend {{pending}} · erstattbar {{refundable}}",
+        "empty": "Keine Erstattungen"
+      },
+      "timeline": {
+        "title": "Ablauf",
+        "intro": "Jede Änderung dieser Zahlung, älteste zuerst, wie der Server sie festgehalten hat.",
+        "toRefund": "Erstattung {{id}}"
+      }
     }
   },
   "home": {

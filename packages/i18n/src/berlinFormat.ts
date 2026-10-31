@@ -10,20 +10,34 @@ import type { Language } from './index';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** "09:01": the Berlin time of an ISO timestamp. Not a date: the text as it came. */
-export function formatBerlinTime(iso: string): string {
+/** Whether a time shows seconds too ("09:01:47"). */
+export interface BerlinTimeOptions {
+  /**
+   * The dashboard's payment detail shows seconds: its timeline can hold several events in one
+   * minute (created and confirmed are about 2 s apart), and finance compares them with logs.
+   */
+  seconds?: boolean;
+}
+
+/** "09:01" (or "09:01:47"): the Berlin time of an ISO timestamp. Not a date: the text as it came. */
+export function formatBerlinTime(iso: string, options: BerlinTimeOptions = {}): string {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return iso;
   const wall = berlinWallClock(ms);
-  return `${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}`;
+  const time = `${pad(wall.getUTCHours())}:${pad(wall.getUTCMinutes())}`;
+  return options.seconds === true ? `${time}:${pad(wall.getUTCSeconds())}` : time;
 }
 
 /**
  * "31.10.2026, 09:01" (German) or "31/10/2026, 09:01" (English, day first as in en-GB): the
  * Berlin date and time of an ISO timestamp, for the detail and for a search result from
- * another day.
+ * another day. With `{ seconds: true }`: "31.10.2026, 09:01:47".
  */
-export function formatBerlinDateTime(iso: string, language: Language): string {
+export function formatBerlinDateTime(
+  iso: string,
+  language: Language,
+  options: BerlinTimeOptions = {},
+): string {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return iso;
   const wall = berlinWallClock(ms);
@@ -31,5 +45,5 @@ export function formatBerlinDateTime(iso: string, language: Language): string {
   const date = [pad(wall.getUTCDate()), pad(wall.getUTCMonth() + 1), wall.getUTCFullYear()].join(
     separator,
   );
-  return `${date}, ${formatBerlinTime(iso)}`;
+  return `${date}, ${formatBerlinTime(iso, options)}`;
 }

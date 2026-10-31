@@ -23,3 +23,18 @@
   align-items: center;
   gap: var(--md-sys-spacing-sm);
 }
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-xs);
+  min-width: 0;
+}
+
+/* Under the message, lined up with its text (icon 20 px + the gap). */
+.hint {
+  padding-inline-start: calc(20px + var(--md-sys-spacing-sm));
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  overflow-wrap: anywhere;
+}

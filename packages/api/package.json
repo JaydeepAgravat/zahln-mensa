@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@mensa/config": "workspace:*",
+    "@mensa/i18n": "workspace:*",
     "eslint": "catalog:",
     "openapi-typescript": "catalog:",
     "typescript": "catalog:",

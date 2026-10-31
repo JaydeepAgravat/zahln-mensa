@@ -1,0 +1,171 @@
+/* The payment detail: the back link, the header card, the three sections and the timeline. */
+
+/* More air between the blocks than the list pages have: four separate parts. */
+.page {
+  gap: var(--md-sys-spacing-xl);
+}
+
+/* Flex children may not shrink below their content by default; a wide table would then widen
+   the page. min-width: 0 lets each block be as narrow as the window, and the table scrolls
+   sideways inside its own box (Table.module.css) at 320 px. */
+.page > * {
+  min-width: 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-xs);
+  align-self: flex-start;
+  min-height: 40px;
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  text-decoration: none;
+}
+
+.back:hover {
+  text-decoration: underline;
+}
+
+/* The header: filled surface, as the totals' cards. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-md);
+  padding: var(--md-sys-spacing-lg);
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+}
+
+.eyebrow {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+}
+
+/* The id: machine text in a monospace face; it may break anywhere on a narrow window rather
+   than push the page wider. */
+.id {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The amount large, with digits of equal width. */
+.amount {
+  font-size: var(--md-sys-typescale-display-small-size);
+  line-height: var(--md-sys-typescale-display-small-line-height);
+  font-weight: var(--md-sys-typescale-display-small-weight);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The facts as label / value pairs: side by side where there is room, stacked when not. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--md-sys-spacing-md) var(--md-sys-spacing-xl);
+  margin: 0;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fact dt {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+}
+
+.fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: var(--md-sys-typescale-body-medium-size);
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A reason is free text typed at the till: a long one wraps inside its cell (at most 24rem
+   wide), but never narrower than 10rem, or a narrow window would squeeze a short reason into
+   one word per line (the table scrolls sideways instead). */
+.reason {
+  display: inline-block;
+  min-width: 10rem;
+  max-width: 24rem;
+  white-space: normal;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-sm);
+  min-width: 0;
+}
+
+.summary {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+}
+
+/* The timeline: a line down the left with a dot per event, time, sentence and the link. */
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--md-sys-spacing-md);
+  row-gap: var(--md-sys-spacing-xs);
+  padding: 0 0 var(--md-sys-spacing-md) var(--md-sys-spacing-xl);
+  border-left: 2px solid var(--md-sys-color-outline-variant);
+  margin-left: var(--md-sys-spacing-xs);
+}
+
+.event:last-child {
+  border-left-color: transparent;
+}
+
+.event::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+}
+
+.event .time {
+  color: var(--md-sys-color-on-surface-variant);
+}

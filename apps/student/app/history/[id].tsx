@@ -7,7 +7,13 @@
 // processed, the screen keeps reading (detailPollMs); every read is merged by version.
 import { isApiRequestError, paymentQuery, type PaymentDetail } from '@mensa/api';
 import { cents, formatCents, type MoneyLocale } from '@mensa/domain';
-import { moneyLocaleFor, pickLanguage, useTranslation, type Language } from '@mensa/i18n';
+import {
+  eventLabelKey,
+  moneyLocaleFor,
+  pickLanguage,
+  useTranslation,
+  type Language,
+} from '@mensa/i18n';
 import { paymentStatus, refundStatus } from '@mensa/tokens';
 import { Button, StateMessage, StatusChip, useTheme } from '@mensa/ui';
 import { replaceEqualDeep, useQuery } from '@tanstack/react-query';
@@ -18,7 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { itemAccessibilityLabel } from '@/a11y/labels';
 import { api } from '@/api';
 import { formatDateTime } from '@/format/dateTime';
-import { detailPollMs, eventLabelKey, mergeDetail } from '@/history/detail';
+import { detailPollMs, mergeDetail } from '@/history/detail';
 
 export default function PaymentScreen() {
   const { t } = useTranslation();

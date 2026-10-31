@@ -2,6 +2,10 @@
    columns or widening the page. */
 .scroll {
   overflow-x: auto;
+  /* The containing block for absolutely positioned content in cells (the .visually-hidden
+     texts): without it they are placed against the page, not this box, so a text far right
+     in a wide table widened the whole page at 320 px instead of scrolling with the table. */
+  position: relative;
 }
 
 .table {
@@ -67,6 +71,13 @@
 .number {
   text-align: end !important;
   font-variant-numeric: tabular-nums;
+}
+
+/* The row a link on the page jumped to (#refund-…, Table's rowId): tinted, so the eye finds
+   it after the scroll. */
+.table tbody tr:target {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
 }
 
 /* The totals row: set apart by weight and a stronger rule above it. */

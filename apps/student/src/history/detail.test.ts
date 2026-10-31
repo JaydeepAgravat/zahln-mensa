@@ -1,6 +1,6 @@
 import type { PaymentDetail, Refund } from '@mensa/api';
 import { describe, expect, it } from 'vitest';
-import { detailIsSettling, detailPollMs, eventLabelKey, mergeDetail } from './detail';
+import { detailIsSettling, detailPollMs, mergeDetail } from './detail';
 
 const refund = (status: Refund['status']): Refund => ({
   id: 'ref_1',
@@ -93,24 +93,4 @@ describe('detailPollMs', () => {
     expect(detailPollMs(detail(), 0, half)).toBe(false);
     expect(detailPollMs(undefined, 0, half)).toBe(false);
   });
-});
-
-describe('eventLabelKey', () => {
-  it.each([
-    'payment_created',
-    'payment_confirmed',
-    'payment_declined',
-    'refund_requested',
-    'refund_completed',
-    'refund_failed',
-  ])('has a text for %s', (type) => {
-    expect(eventLabelKey(type)).toBe(`detail.event.${type}`);
-  });
-
-  it.each(['payment_disputed', '', 'toString', '__proto__'])(
-    'returns null for a kind it does not know: %j',
-    (type) => {
-      expect(eventLabelKey(type)).toBeNull();
-    },
-  );
 });

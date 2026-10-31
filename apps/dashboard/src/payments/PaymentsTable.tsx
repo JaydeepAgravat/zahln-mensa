@@ -13,9 +13,10 @@ import { cents, formatCents } from '@mensa/domain';
 import { formatBerlinDateTime, moneyLocaleFor, useTranslation, type Language } from '@mensa/i18n';
 import { attentionReason, paymentStatus } from '@mensa/tokens';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { StatusChip } from '../components/StatusChip';
 import { Table, type Column } from '../components/Table';
+import { detailLinkState } from './backLink';
 import styles from './PaymentsTable.module.css';
 
 export interface PaymentsTableProps {
@@ -33,6 +34,9 @@ export function paymentPath(id: string): string {
 export function PaymentsTable({ caption, payments, language }: PaymentsTableProps) {
   const { t } = useTranslation();
   const locale = moneyLocaleFor(language);
+  // The list's own location rides along with each link, so the detail's "Back to the list"
+  // returns here with the same filters (backLink.ts).
+  const linkState = detailLinkState(useLocation());
 
   const columns: Column<Payment>[] = [
     {
@@ -48,7 +52,7 @@ export function PaymentsTable({ caption, payments, language }: PaymentsTableProp
       key: 'payment',
       header: t('dashboard.paymentsTable.column.payment'),
       cell: (payment) => (
-        <Link to={paymentPath(payment.id)} className={styles.id}>
+        <Link to={paymentPath(payment.id)} state={linkState} className={styles.id}>
           {payment.id}
         </Link>
       ),

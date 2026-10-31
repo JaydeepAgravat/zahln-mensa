@@ -1,6 +1,6 @@
 // The pure decisions behind the payment detail screen, tested in Node (detail.test.ts):
-// how two reads of one payment are merged, how often to read again, and which text each
-// history event gets.
+// how two reads of one payment are merged and how often to read again. Which text each
+// history event gets is @mensa/i18n's eventLabelKey, shared with the dashboard (S9).
 import { pollDelayMs, type PaymentDetail, type Random } from '@mensa/api';
 import { mergeNewest } from '@mensa/domain';
 
@@ -37,26 +37,4 @@ export function detailPollMs(
 ): number | false {
   if (detail === undefined || !detailIsSettling(detail)) return false;
   return pollDelayMs(Math.max(0, pollsSoFar) + 1, random);
-}
-
-// One text per event kind the spec lists. `satisfies` makes TypeScript check that every kind
-// in the schema has an entry; a kind added to the spec later fails the typecheck here.
-const EVENT_KEYS = {
-  payment_created: 'detail.event.payment_created',
-  payment_confirmed: 'detail.event.payment_confirmed',
-  payment_declined: 'detail.event.payment_declined',
-  refund_requested: 'detail.event.refund_requested',
-  refund_completed: 'detail.event.refund_completed',
-  refund_failed: 'detail.event.refund_failed',
-} as const satisfies Record<PaymentDetail['history'][number]['type'], string>;
-
-export type EventLabelKey = (typeof EVENT_KEYS)[keyof typeof EVENT_KEYS];
-
-/**
- * The translation key for a history event, or null for a kind this app version does not know.
- * The parameter is a plain string on purpose: the server may send a kind added after this
- * app was built, and the screen then shows the raw kind instead of crashing or hiding it.
- */
-export function eventLabelKey(type: string): EventLabelKey | null {
-  return Object.hasOwn(EVENT_KEYS, type) ? EVENT_KEYS[type as keyof typeof EVENT_KEYS] : null;
 }

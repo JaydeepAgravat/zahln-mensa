@@ -313,9 +313,59 @@
       },
       "place": "{{mensa}} / {{till}}"
     },
-    "payment": {
-      "title": "Payment {{id}}",
-      "intro": "The items, the refunds and the full history of this payment."
+    "detail": {
+      "documentTitle": "Payment {{id}} · {{app}}",
+      "eyebrow": "Payment",
+      "back": "Back to the list",
+      "loading": "Loading the payment…",
+      "notFound": "Payment not found",
+      "notFoundHint": "There is no payment with the id {{id}}. Check the id, or open the payment from a list.",
+      "forbidden": "This account may not see this payment.",
+      "error": {
+        "load": "The payment could not be loaded.",
+        "stale": "Could not refresh. This is the payment as of {{time}}."
+      },
+      "checkedAt": "Last checked {{time}}. Refreshes until the payment and its refunds are settled.",
+      "facts": "Payment details",
+      "payer": "Payer",
+      "payerValue": "{{group}} · {{name}}",
+      "place": "Mensa / till",
+      "order": "Order",
+      "created": "Created",
+      "updated": "Updated",
+      "items": {
+        "title": "Items",
+        "caption": "What was bought",
+        "column": {
+          "item": "Item",
+          "quantity": "Quantity",
+          "unitPrice": "Unit price",
+          "lineTotal": "Line total"
+        },
+        "total": "Amount charged",
+        "mismatch": "The lines do not add up to the amount: they come to {{sum}}, the payment is for {{amount}}. The amount charged is the server's."
+      },
+      "refunds": {
+        "title": "Refunds",
+        "caption": "Refunds of this payment, oldest first",
+        "column": {
+          "refund": "Refund",
+          "amount": "Amount",
+          "status": "Status",
+          "reason": "Reason",
+          "requested": "Requested",
+          "updated": "Updated"
+        },
+        "noReason": "—",
+        "noReasonLabel": "No reason given",
+        "summary": "Refunded {{refunded}} · pending {{pending}} · refundable {{refundable}}",
+        "empty": "No refunds"
+      },
+      "timeline": {
+        "title": "Timeline",
+        "intro": "Every change of this payment, oldest first, as the server recorded it.",
+        "toRefund": "Refund {{id}}"
+      }
     }
   },
   "home": {

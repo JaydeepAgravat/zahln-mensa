@@ -26,6 +26,11 @@ export interface TableProps<Row> {
   columns: readonly Column<Row>[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
+  /**
+   * An HTML id for a row, so a link elsewhere on the page can point at it ("#refund-ref_…": the
+   * detail's timeline jumps to a refund's row). The CSS marks the row the URL points at.
+   */
+  rowId?: (row: Row) => string;
   /** A last row set apart in <tfoot>, e.g. the totals of the rows above. */
   footer?: Row;
   /**
@@ -46,6 +51,7 @@ export function Table<Row>({
   columns,
   rows,
   rowKey,
+  rowId,
   footer,
   rowHeader,
   layout = 'fixed',
@@ -84,7 +90,9 @@ export function Table<Row>({
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)}>{renderRow(row)}</tr>
+            <tr key={rowKey(row)} id={rowId?.(row)}>
+              {renderRow(row)}
+            </tr>
           ))}
         </tbody>
         {footer !== undefined && (

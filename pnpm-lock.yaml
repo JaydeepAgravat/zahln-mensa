@@ -708,6 +708,9 @@ importers:
       '@mensa/config':
         specifier: workspace:*
         version: link:../config
+      '@mensa/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       eslint:
         specifier: 'catalog:'
         version: 10.13.0(supports-color@10.2.2)

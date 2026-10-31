@@ -13,7 +13,7 @@
 //   anything else       → /totals (the guard sends signed-out visitors to /login first)
 import { useTranslation } from '@mensa/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useLayoutEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { RequireFinance } from './layout/RequireFinance';
 import { Shell } from './layout/Shell';
@@ -73,12 +73,17 @@ export function App() {
  * Keeps <html lang> and the tab title in the chosen language. lang tells screen readers which
  * voice to use and the browser which hyphenation and spell-check rules apply; useTranslation
  * re-renders this component when the language changes, and the effect runs again.
+ *
+ * A layout effect on purpose: React runs all layout effects of a render before any normal
+ * effect, so a page that names the tab itself in a normal effect (the payment detail: its id)
+ * always writes last, also when a language switch re-runs both. With two normal effects the
+ * parent's would run after the child's and overwrite the page's title with the app's.
  */
 function useDocumentLanguage(): void {
   const { t, i18n } = useTranslation();
   const language = i18n.resolvedLanguage ?? i18n.language;
   const title = t('dashboard.title');
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.lang = language;
     document.title = title;
   }, [language, title]);

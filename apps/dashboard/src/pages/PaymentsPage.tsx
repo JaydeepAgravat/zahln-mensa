@@ -15,7 +15,6 @@ import { mensasQuery, paymentsQuery, queryKeys, type Mensa, type PaymentPage } f
 import { pickLanguage, useTranslation } from '@mensa/i18n';
 import {
   keepPreviousData,
-  replaceEqualDeep,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -36,8 +35,9 @@ import {
   type FiltersError,
   type SearchFilters,
 } from '../payments/filters';
-import { flattenPages, mergePaymentPages, type PaymentPages } from '../payments/pages';
+import { flattenPages, mergePaymentPages } from '../payments/pages';
 import { PaymentsTable } from '../payments/PaymentsTable';
+import { keepNewest } from '../query/keepNewest';
 import { loadErrorSentence } from './loadError';
 import styles from './Page.module.css';
 import local from './PaymentsPage.module.css';
@@ -105,11 +105,8 @@ export function PaymentsPage() {
     // While a new search loads, the last results stay on screen (dimmed, "Searching …")
     // instead of a blank page that jumps. TanStack 5 supports this for infinite queries.
     placeholderData: keepPreviousData,
-    structuralSharing: (oldData, newData) =>
-      replaceEqualDeep(
-        oldData,
-        mergePaymentPages(oldData as PaymentPages | undefined, newData as PaymentPages),
-      ),
+    // The per-row version guard across all loaded pages (keepNewest, pages.ts).
+    structuralSharing: keepNewest(mergePaymentPages),
   });
   const rows = results.data === undefined ? [] : flattenPages(results.data.pages);
 
