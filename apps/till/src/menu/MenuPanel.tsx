@@ -14,10 +14,15 @@ interface MenuPanelProps {
   items: readonly MenuItem[];
   basket: Basket;
   language: Language;
+  /**
+   * True while an order is being created or its failure is shown: the basket is what that
+   * request sends, so it must not change under it (see BasketPanel).
+   */
+  locked: boolean;
   onAdd: (itemId: string) => void;
 }
 
-export function MenuPanel({ items, basket, language, onAdd }: MenuPanelProps) {
+export function MenuPanel({ items, basket, language, locked, onAdd }: MenuPanelProps) {
   const { t } = useTranslation();
   const { colors, spacing, type } = useTheme();
   const locale = moneyLocaleFor(language);
@@ -59,7 +64,7 @@ export function MenuPanel({ items, basket, language, onAdd }: MenuPanelProps) {
 
       <ScrollView>
         {items.map((item) => {
-          const enabled = canAdd(basket, item.id);
+          const enabled = !locked && canAdd(basket, item.id);
           return (
             <Pressable
               key={item.id}
@@ -68,8 +73,8 @@ export function MenuPanel({ items, basket, language, onAdd }: MenuPanelProps) {
               accessibilityRole="button"
               accessibilityLabel={menuRowLabel(item, t, language)}
               accessibilityHint={t('till.menu.rowHint')}
-              // Greyed out at a cap (20 of this item, or 20 lines and this one is new): a tap
-              // would do nothing, and the cashier should see why nothing happens.
+              // Greyed out at a cap (20 of this item, or 20 lines and this one is new) and while
+              // the basket is locked: a tap would do nothing, and the cashier should see that.
               accessibilityState={{ disabled: !enabled }}
               disabled={!enabled}
               onPress={() => onAdd(item.id)}

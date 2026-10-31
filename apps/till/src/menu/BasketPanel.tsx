@@ -5,7 +5,7 @@ import type { CreateOrder } from '@mensa/api';
 import { formatCents } from '@mensa/domain';
 import { moneyLocaleFor, useTranslation, type Language } from '@mensa/i18n';
 import { Button, useTheme } from '@mensa/ui';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PRICE_GROUPS, totalsLabel } from '@/a11y/labels';
 import {
@@ -28,9 +28,29 @@ interface BasketPanelProps {
   dispatch: (action: BasketAction) => void;
   /** "Ring up": receives the POST /orders body for the current lines. */
   onRingUp: (order: CreateOrder) => void;
+  /**
+   * True while the order is being created or its failure is shown. Every edit is disabled
+   * then: "Try again" resends the SAME key with the SAME lines (another body under that key
+   * would be refused as idempotency_mismatch), so the basket on screen must stay the basket
+   * that was sent. "Discard" unlocks it.
+   */
+  locked: boolean;
+  /** POST /orders is out: the Ring up button says "busy" (and shows it). */
+  busy: boolean;
+  /** Shown above the buttons: the failure with "Try again" / "Discard". */
+  notice?: ReactNode;
 }
 
-export function BasketPanel({ basket, lines, language, dispatch, onRingUp }: BasketPanelProps) {
+export function BasketPanel({
+  basket,
+  lines,
+  language,
+  dispatch,
+  onRingUp,
+  locked,
+  busy,
+  notice,
+}: BasketPanelProps) {
   const { t } = useTranslation();
   const { colors, spacing, type } = useTheme();
   const locale = moneyLocaleFor(language);
@@ -74,6 +94,7 @@ export function BasketPanel({ basket, lines, language, dispatch, onRingUp }: Bas
                 icon={quantity === 1 ? 'delete-outline' : 'remove'}
                 label={t('till.basket.less', { name })}
                 {...(quantity === 1 ? { hint: t('till.basket.removeHint') } : {})}
+                disabled={locked}
                 onPress={() => dispatch({ type: 'decrement', itemId: item.id })}
               />
               <Text
@@ -87,7 +108,7 @@ export function BasketPanel({ basket, lines, language, dispatch, onRingUp }: Bas
               <StepButton
                 icon="add"
                 label={t('till.basket.more', { name })}
-                disabled={!canIncrement(basket, item.id)}
+                disabled={locked || !canIncrement(basket, item.id)}
                 onPress={() => dispatch({ type: 'increment', itemId: item.id })}
               />
             </View>
@@ -127,20 +148,23 @@ export function BasketPanel({ basket, lines, language, dispatch, onRingUp }: Bas
             {t('till.totals.hint')}
           </Text>
         </View>
+        {notice}
         <View style={[styles.actions, { gap: spacing.md }]}>
           <View style={styles.action}>
             <Button
               variant="outlined"
               label={t('till.clear')}
-              disabled={empty}
+              disabled={empty || locked}
               onPress={() => dispatch({ type: 'clear' })}
             />
           </View>
           <View style={styles.action}>
             <Button
-              label={t('till.ringUp')}
+              label={busy ? t('till.ringUp.creating') : t('till.ringUp.action')}
               // Nothing to ring up yet: an order needs at least one line (the spec's minItems: 1).
-              disabled={empty}
+              // Disabled while locked too, so a second tap cannot start a second order.
+              disabled={empty || locked}
+              busy={busy}
               onPress={() => onRingUp(toCreateOrder(lines))}
             />
           </View>

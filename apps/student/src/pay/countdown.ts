@@ -1,6 +1,7 @@
-// The order's countdown as plain functions: how to print the seconds left, and which "phase"
-// the countdown is in. Pure (no React, no clock), so Vitest tests it in Node; the hook
-// useServerCountdown feeds it the seconds, read from server time once a second.
+// The pay flow's view of the order's countdown: which "phase" it is in, and whether paying may
+// still start. Pure (no React, no clock), so Vitest tests it in Node; useServerCountdown from
+// @mensa/ui feeds it the seconds, read from server time once a second. Printing the time
+// ("4:59", formatCountdown) is shared with the till and lives in @mensa/ui too.
 
 /**
  * The biometric prompt is not started with fewer seconds left than this (PLAN 4.1): a student
@@ -31,16 +32,4 @@ export function countdownPhase(seconds: number): CountdownPhase {
 /** True while there is still enough time to start paying. */
 export function canStartPaying(phase: CountdownPhase): boolean {
   return phase === 'running' || phase === 'lastMinute';
-}
-
-/**
- * Seconds as "m:ss": 299 → "4:59", 60 → "1:00", 9 → "0:09". Negative or fractional input is
- * treated as its whole, non-negative part, so a bad value can never print "-1:-5".
- * The same in German and English, so it needs no translation.
- */
-export function formatCountdown(seconds: number): string {
-  const whole = Math.max(0, Math.floor(seconds));
-  const minutes = Math.floor(whole / 60);
-  const rest = whole % 60;
-  return `${minutes}:${String(rest).padStart(2, '0')}`;
 }

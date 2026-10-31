@@ -1,9 +1,9 @@
 // The till's on-device storage: one plain MMKV instance, opened once at start.
 //
 // Not encrypted, and no key in SecureStore, unlike the student app, for two reasons:
-// - the till keeps no personal data of a student: only the language now, later the cashier's
-//   own session facts and, from S3, the order and refund intents (ids, amounts, idempotency
-//   keys), which are the cashier's own work and worthless without the cashier's login;
+// - the till keeps no personal data of a student: the language, the cashier's username, the
+//   order being rung up (item ids, quantities, the order id and its idempotency key) and, from
+//   S5, the refund intents: the cashier's own work, worthless without the cashier's login;
 // - expo-secure-store does not exist on the web target, and the till runs in a browser too.
 //
 // On Android and iOS MMKV is a memory-mapped file in the app's private folder. On the web
@@ -12,6 +12,7 @@
 // refuses an encryption key. So the same calls work on all three targets.
 import { memoryKeyValue, type KeyValueStorage } from '@mensa/ui/storage';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
+import { mmkvOrderIntentStore, type OrderIntentStore } from '../order/intentStore';
 
 let mmkv: MMKV | null = null;
 let keyValue: KeyValueStorage = memoryKeyValue();
@@ -34,6 +35,14 @@ export function prepareStorage(): void {
 /** The key-value storage (the saved language). Call after prepareStorage(). */
 export function keyValueStorage(): KeyValueStorage {
   return keyValue;
+}
+
+/**
+ * The order being rung up (key `orderIntent`, see order/intentStore.ts). Built on each call
+ * over the current storage, so it always writes where keyValueStorage() does.
+ */
+export function orderIntentStore(): OrderIntentStore {
+  return mmkvOrderIntentStore(keyValue);
 }
 
 /** The MMKV instance (for the Rozenite storage panel later); null without disk. */

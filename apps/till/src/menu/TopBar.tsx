@@ -1,7 +1,7 @@
-// The till's own top bar: where am I (mensa and till), the language switch, and sign out.
+// The till's own top bar: where am I (mensa and till), the language switch, and the screen's
+// one action on the right ("Sign out" on the menu, "New order" on the QR screen).
 // Drawn by the screen instead of a native header: a header bar would spend a full row on a
 // title, while the landscape tablet has room for everything on one line.
-import { useTranslation } from '@mensa/i18n';
 import { Button, LanguageSwitch, useTheme } from '@mensa/ui';
 import { saveLanguage } from '@mensa/ui/storage';
 import { StyleSheet, Text, View } from 'react-native';
@@ -12,11 +12,11 @@ interface TopBarProps {
   title: string;
   /** "Kasse 1", or null while unknown. */
   subtitle: string | null;
-  onSignOut: () => void;
+  /** The action on the right. */
+  action: { label: string; onPress: () => void };
 }
 
-export function TopBar({ title, subtitle, onSignOut }: TopBarProps) {
-  const { t } = useTranslation();
+export function TopBar({ title, subtitle, action }: TopBarProps) {
   const { colors, spacing, type } = useTheme();
   return (
     <View
@@ -47,8 +47,8 @@ export function TopBar({ title, subtitle, onSignOut }: TopBarProps) {
       {/* Saved in the till's MMKV, so the next start (or page load) uses it too. */}
       <LanguageSwitch onChange={(language) => saveLanguage(keyValueStorage(), language)} />
       {/* A fixed width: the shared Button stretches to fill its parent. */}
-      <View style={styles.signOut}>
-        <Button variant="outlined" label={t('session.signOut')} onPress={onSignOut} />
+      <View style={styles.action}>
+        <Button variant="outlined" label={action.label} onPress={action.onPress} />
       </View>
     </View>
   );
@@ -58,5 +58,5 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1 },
   // Takes the space left by the switch and the button; long names are cut with "…".
   where: { flex: 1 },
-  signOut: { minWidth: 140 },
+  action: { minWidth: 160 },
 });

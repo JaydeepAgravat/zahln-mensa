@@ -1,9 +1,12 @@
 // Home ("/"), only reachable when signed in (see the guard in app/_layout.tsx): the cashier's
 // menu on the left, the basket being rung up on the right, the till's top bar above.
-import { mensasQuery, type CreateOrder } from '@mensa/api';
+// "Ring up" starts the order intent (src/order); this screen hosts its effects, because it
+// stays mounted under the QR screen for as long as the cashier is signed in.
+import { mensasQuery } from '@mensa/api';
 import { pickLanguage, useTranslation } from '@mensa/i18n';
 import { Button, StateMessage, useTheme } from '@mensa/ui';
 import { useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useReducer } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,7 +15,9 @@ import { basketReducer, EMPTY_BASKET, pricedLines } from '@/menu/basket';
 import { BasketPanel } from '@/menu/BasketPanel';
 import { myMensa, tillName } from '@/menu/mensa';
 import { MenuPanel } from '@/menu/MenuPanel';
+import { RingUpNotice } from '@/menu/RingUpNotice';
 import { TopBar } from '@/menu/TopBar';
+import { discardOrder, retryOrder, ringUp, useOrderIntent } from '@/order/useOrderIntent';
 import { useSession } from '@/session/useSession';
 
 /**
@@ -22,13 +27,6 @@ import { useSession } from '@/session/useSession';
  * shows: the server prices the order itself on POST /orders.
  */
 const MENU_STALE_MS = 60 * 60 * 1000;
-
-/**
- * "Ring up" hands over the order body. Creating the order on the server (POST /orders with an
- * idempotency key) and showing its QR code are the next step, which replaces this handler;
- * here it leaves the basket as it is.
- */
-const ringUp: (order: CreateOrder) => void = () => undefined;
 
 export default function Menu() {
   const { t, i18n } = useTranslation();
@@ -41,6 +39,14 @@ export default function Menu() {
   const mensas = useQuery({ ...mensasQuery(api), staleTime: MENU_STALE_MS });
   // The basket lives in this screen: signing out unmounts it, so the next cashier starts empty.
   const [basket, dispatch] = useReducer(basketReducer, EMPTY_BASKET);
+  const router = useRouter();
+  // The order intent: POST /orders while `creating`, then the QR screen. The basket is emptied
+  // only once the order EXISTS: after a lost answer it must still be there, so "Discard"
+  // returns to it and the cashier can ring it up again.
+  const flow = useOrderIntent(session.status === 'signedIn' ? session.username : '', () =>
+    dispatch({ type: 'clear' }),
+  );
+  const locked = flow.kind === 'creating' || flow.kind === 'failed';
 
   // The guard only renders this screen while signed in; this check is for TypeScript, and
   // covers the one render in which sign out has happened and the guard has not yet acted.
@@ -90,6 +96,7 @@ export default function Menu() {
             items={mensa.menu}
             basket={basket}
             language={language}
+            locked={locked}
             onAdd={(itemId) => dispatch({ type: 'add', itemId })}
           />
         </View>
@@ -99,7 +106,14 @@ export default function Menu() {
             lines={pricedLines(basket, mensa.menu)}
             language={language}
             dispatch={dispatch}
-            onRingUp={ringUp}
+            onRingUp={(order) => ringUp(order.items)}
+            locked={locked}
+            busy={flow.kind === 'creating'}
+            notice={
+              flow.kind === 'failed' ? (
+                <RingUpNotice reason={flow.reason} onRetry={retryOrder} onDiscard={discardOrder} />
+              ) : undefined
+            }
           />
         </View>
       </View>
@@ -113,8 +127,32 @@ export default function Menu() {
         // Kasse 1"); then the mensa's and the till's own names.
         title={mensa?.name ?? user.displayName}
         subtitle={mensa === null ? null : tillName(mensa, user.tillId)}
-        onSignOut={() => void sessionStore.signOut()}
+        action={{ label: t('session.signOut'), onPress: () => void sessionStore.signOut() }}
       />
+      {flow.kind === 'open' && (
+        // Only reachable on the web (the browser's Back button): on Android and iOS the QR
+        // screen cannot be left except through "New order" / "Cancel order". The order is still
+        // open (and the reducer takes RING_UP only when idle), so the cashier gets a way back to
+        // it instead of a Ring up button that does nothing.
+        <View
+          style={[
+            styles.stillOpen,
+            { backgroundColor: colors.secondaryContainer, padding: spacing.md, gap: spacing.md },
+          ]}
+        >
+          <Text
+            style={[type.bodyLarge, styles.stillOpenText, { color: colors.onSecondaryContainer }]}
+          >
+            {t('till.ringUp.stillOpen', { id: flow.order.id })}
+          </Text>
+          <View style={styles.showOrder}>
+            <Button
+              label={t('till.ringUp.showOrder')}
+              onPress={() => router.push(`/order/${flow.order.id}`)}
+            />
+          </View>
+        </View>
+      )}
       {body()}
     </SafeAreaView>
   );
@@ -127,4 +165,7 @@ const styles = StyleSheet.create({
   panes: { flex: 1, flexDirection: 'row' },
   menu: { flex: 2 },
   basket: { flex: 1 },
+  stillOpen: { flexDirection: 'row', alignItems: 'center' },
+  stillOpenText: { flex: 1 },
+  showOrder: { minWidth: 200 },
 });

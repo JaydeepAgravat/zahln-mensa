@@ -45,3 +45,14 @@ export function menuRowLabel(item: MenuItem, t: Translate, language: Language): 
 export function totalsLabel(sums: Totals, t: Translate, language: Language): string {
   return t('till.totals.a11y', { prices: pricesSentence(sums, t, language) });
 }
+
+/**
+ * What a screen reader says for the order's countdown: the nearest whole minute ("about 4
+ * minutes left"; 61 to 89 s is "about 1 minute"), then "less than a minute" for the last 60 s. Not the visible "4:59": that would change on
+ * every tick for a cashier who stays on the chip, and the chip is not a live region anyway, so
+ * nobody is interrupted while the time runs.
+ */
+export function countdownLabel(seconds: number, t: Translate): string {
+  if (seconds > 60) return t('till.order.timeLeftA11y', { count: Math.round(seconds / 60) });
+  return t('till.order.timeLeftLastMinuteA11y');
+}

@@ -7,14 +7,16 @@ import { useTranslation } from '@mensa/i18n';
 import { ThemeProvider, useTheme } from '@mensa/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
-import { Stack } from 'expo-router';
+import { Stack, usePathname, useRootNavigationState, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { sessionStore } from '@/api';
+import { serverClock, sessionStore } from '@/api';
 import { useDevtools } from '@/devtools/useDevtools';
+import { resumeDecision } from '@/order/resume';
+import { orderFlow } from '@/order/useOrderIntent';
 import { useSession } from '@/session/useSession';
-import { mmkvInstance, prepareStorage } from '@/storage/appStorage';
+import { mmkvInstance, orderIntentStore, prepareStorage } from '@/storage/appStorage';
 
 // The storage gate, in its simplest form: the till's MMKV has no key to fetch first, so opening
 // it is synchronous. Done here, when this file loads and before the first render, so the saved
@@ -55,14 +57,64 @@ export default function RootLayout() {
 }
 
 /**
- * After a sign-out, drops everything TanStack holds in memory (the mensas and menus now, the
- * orders and payments from S3): the next cashier to sign in on this till must not see them, not
- * even for the moment a refetch takes.
+ * After a sign-out, drops everything TanStack holds in memory (the mensas, menus and orders):
+ * the next cashier to sign in on this till must not see them, not even for the moment a
+ * refetch takes. The order flow goes back to idle too; its intent stays on disk for its owner.
  */
 function useForgetDataOnSignOut(signedOut: boolean): void {
   useEffect(() => {
-    if (signedOut) queryClient.clear();
+    if (!signedOut) return;
+    queryClient.clear();
+    orderFlow.reset();
   }, [signedOut]);
+}
+
+/**
+ * Resume after a kill (PLAN 4.2): once a cashier is signed in, an order intent of THIS cashier
+ * on disk is continued instead of forgotten (resume.ts decides):
+ * - the 201 had arrived (an order id is saved): open that order's QR screen again. The screen
+ *   fetches the order (the cache is empty after a restart) and counts down from its expiresAt,
+ *   so the countdown goes on where it was.
+ * - the tablet died while the POST was out (no order id): RING_UP again with the SAVED key and
+ *   items. The menu's useOrderIntent sends the same POST; the server answers a key it knows with
+ *   the order it already made (201, Idempotent-Replayed), or makes it now, once.
+ * - an unsent intent older than an order's lifetime: dropped.
+ * Runs at start and after every sign-in; the storage is already open (prepareStorage above).
+ */
+function useResumeOrder(username: string | null): void {
+  const router = useRouter();
+  // Where the app opened. On the web a reload of /order/<id> already shows that order; pushing
+  // it again would stack a second copy (tried: "Cancel order" then went back to the first).
+  const pathname = usePathname();
+  // The navigator must exist before we navigate; its state has a key once it is mounted.
+  const navigatorReady = useRootNavigationState()?.key !== undefined;
+  // The cashier we already checked for, so a re-render does not push the QR screen twice.
+  const checkedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!navigatorReady || username === null) return;
+    if (checkedFor.current === username) return;
+    checkedFor.current = username;
+    const store = orderIntentStore();
+    const decision = resumeDecision(store.read(), username, serverClock.now());
+    switch (decision.kind) {
+      case 'showOrder':
+        // push, not replace: the menu stays underneath, and "New order" goes back to it.
+        if (pathname !== `/order/${decision.orderId}`) router.push(`/order/${decision.orderId}`);
+        return;
+      case 'replay':
+        orderFlow.dispatch({
+          type: 'RING_UP',
+          items: decision.saved.items,
+          key: decision.saved.key,
+        });
+        return;
+      case 'drop':
+        store.clear();
+        return;
+      case 'none':
+        return;
+    }
+  }, [navigatorReady, username, router, pathname]);
 }
 
 // A separate component because useTheme() must run inside <ThemeProvider>.
@@ -70,6 +122,7 @@ function ThemedStack() {
   const { colors } = useTheme();
   const session = useSession();
   useForgetDataOnSignOut(session.status === 'signedOut');
+  useResumeOrder(session.status === 'signedIn' ? session.username : null);
 
   // Until restore() has decided, neither screen is right: the login list for a moment and then
   // the menu would look like a glitch.
@@ -95,6 +148,9 @@ function ThemedStack() {
             login. */}
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="index" />
+          {/* No iOS swipe-back: the QR screen is left only through "New order" / "Cancel
+              order", which also forget the order (Android's Back is caught in the screen). */}
+          <Stack.Screen name="order/[id]" options={{ gestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)/login" />

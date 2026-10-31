@@ -25,6 +25,7 @@
     "@tanstack/react-query": "catalog:",
     "expo": "catalog:",
     "expo-constants": "catalog:",
+    "expo-crypto": "catalog:",
     "expo-dev-client": "catalog:",
     "expo-font": "catalog:",
     "expo-keep-awake": "catalog:",
@@ -39,8 +40,10 @@
     "react-native-mmkv": "catalog:",
     "react-native-nitro-modules": "catalog:",
     "react-native-performance": "catalog:",
+    "react-native-qrcode-svg": "catalog:",
     "react-native-safe-area-context": "catalog:",
     "react-native-screens": "catalog:",
+    "react-native-svg": "catalog:",
     "react-native-web": "catalog:"
   },
   "devDependencies": {

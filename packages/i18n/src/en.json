@@ -43,7 +43,40 @@
       "a11y": "Total: {{prices}}",
       "hint": "Each customer pays the price of their group."
     },
-    "ringUp": "Ring up",
+    "ringUp": {
+      "action": "Ring up",
+      "creating": "Creating the order…",
+      "error": {
+        "lost": "No answer from the server. The order may already exist: “Try again” sends the same request again, so it is never created twice.",
+        "notOnMenu": "The server refused the order: an item is not on this till's menu. Discard it and check the order.",
+        "keyMismatch": "The till sent a request key that was already used for a different order. This is a bug in the app; “Try again” uses a new key.",
+        "problem": "The order could not be created ({{code}})."
+      },
+      "discard": "Discard",
+      "discardHint": "Back to the basket. Nothing more is sent.",
+      "stillOpen": "Order {{id}} is still open.",
+      "showOrder": "Show order"
+    },
+    "order": {
+      "title": "Order",
+      "qrA11y": "QR code for order {{id}}",
+      "codeLabel": "Order code",
+      "codeHint": "If the camera fails, the customer can type this code.",
+      "timeLeft": "{{time}} left",
+      "timeLeftA11y_one": "About {{count}} minute left to pay",
+      "timeLeftA11y_other": "About {{count}} minutes left to pay",
+      "timeLeftLastMinuteA11y": "Less than a minute left to pay",
+      "line": "{{quantity}} × {{name}}",
+      "lineA11y": "{{quantity}} times {{name}}",
+      "newOrder": "New order",
+      "cancel": "Cancel order",
+      "cancelHint": "Only this till forgets the order. The server has no cancel; an unpaid order expires by itself after 5 minutes.",
+      "expired": "Order expired",
+      "expiredHint": "Nobody paid within 5 minutes. Start a new order.",
+      "loading": "Loading the order…",
+      "loadFailed": "Couldn't load the order",
+      "loadFailedHint": "Check the connection and try again, or start a new order."
+    },
     "clear": "Clear"
   },
   "home": {

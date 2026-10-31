@@ -19,9 +19,12 @@ import { orderStatus, paymentStatus } from '@mensa/tokens';
 import {
   Button,
   Chip,
+  formatCountdown,
   StatusChip,
   useAnnounceOnIos,
   useFocusOnChange,
+  useServerCountdown,
+  useServerNow,
   useTheme,
   type KnownStatus,
 } from '@mensa/ui';
@@ -42,14 +45,12 @@ import {
   itemAccessibilityLabel,
   priceAccessibilityLabel,
 } from '@/a11y/labels';
-import { api } from '@/api';
+import { api, serverClock } from '@/api';
 import { config } from '@/config';
 import { configGate } from '@/pay/configGate';
-import { canStartPaying, countdownPhase, formatCountdown } from '@/pay/countdown';
+import { canStartPaying, countdownPhase } from '@/pay/countdown';
 import { checkingView, toScreenState, type PayButton } from '@/pay/screenState';
 import { usePayIntent } from '@/pay/usePayIntent';
-import { useServerCountdown } from '@/pay/useServerCountdown';
-import { useServerNow } from '@/pay/useServerNow';
 import { parseOrderCode } from '@/scan/orderCode';
 
 export default function Pay() {
@@ -318,7 +319,7 @@ interface CheckingProps {
 function Checking({ checking, amount, onContinueInHistory }: CheckingProps) {
   const { t } = useTranslation();
   const { colors, spacing } = useTheme();
-  const nowMs = useServerNow();
+  const nowMs = useServerNow(serverClock);
   const [keptWaitingAt, setKeptWaitingAt] = useState<number | null>(null);
   const { phase, offerChoice } = checkingView(checking, nowMs, keptWaitingAt);
   const hint = phase === 'checking' ? t('pay.checkingAmount', { amount }) : t('checking.hint');
@@ -383,7 +384,7 @@ function Review({
   const language = pickLanguage([i18n.language]);
   const amount = formatCents(read.amountCents, moneyLocaleFor(language));
 
-  const seconds = useServerCountdown(read.expiresAt);
+  const seconds = useServerCountdown(read.expiresAt, serverClock);
   const phase = countdownPhase(seconds);
 
   // At 0 the server has (by its own clock) expired the order. Read it once more, so the
