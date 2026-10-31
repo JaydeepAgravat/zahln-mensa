@@ -132,6 +132,13 @@ export default function Menu() {
         title={mensa?.name ?? user.displayName}
         subtitle={mensa === null ? null : tillName(mensa, user.tillId)}
         action={{ label: t('session.signOut'), onPress: () => void sessionStore.signOut() }}
+        // Not while an order is being created or has failed: the basket's notice is the
+        // cashier's next step, and the refunds screen would hide it.
+        secondary={
+          locked
+            ? undefined
+            : { label: t('till.refunds.open'), onPress: () => router.push('/refunds') }
+        }
       />
       {shownOrderId !== null && (
         // Only reachable on the web (the browser's Back button): on Android and iOS the order

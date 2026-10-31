@@ -2,7 +2,8 @@ import type { MenuItem } from '@mensa/api';
 import { cents } from '@mensa/domain';
 import { createI18n } from '@mensa/i18n';
 import { describe, expect, it } from 'vitest';
-import { countdownLabel, menuRowLabel, totalsLabel } from './labels';
+import type { RefundRow } from '../refunds/list';
+import { countdownLabel, menuRowLabel, refundRowLabel, totalsLabel } from './labels';
 
 // A real i18next instance with the app's own texts, not a fake t(): the test then checks the
 // sentences a screen reader will actually say, in both languages.
@@ -61,5 +62,42 @@ describe('countdownLabel', () => {
   it('says "less than a minute" for the last 60 seconds', () => {
     expect(countdownLabel(60, en)).toBe('Less than a minute left to pay');
     expect(countdownLabel(5, de)).toBe('Weniger als eine Minute zum Bezahlen');
+  });
+});
+
+describe('refundRowLabel', () => {
+  const now = Date.parse('2026-10-31T09:30:00Z');
+  const row: RefundRow = {
+    id: 'pay_1',
+    status: 'confirmed',
+    amountCents: cents(600),
+    priceGroup: 'guest',
+    payerName: 'Test Guest',
+    refundedAmountCents: cents(0),
+    pendingRefundAmountCents: cents(0),
+    createdAt: '2026-10-31T08:01:47.739Z',
+    version: 2,
+  };
+
+  it("today's payment: Berlin time, group, payer, amount", () => {
+    expect(refundRowLabel(row, en, 'en', now)).toBe('09:01, Guest, Test Guest, €6.00');
+  });
+
+  it('adds what was refunded and a pending refund, in German', () => {
+    const partly = {
+      ...row,
+      refundedAmountCents: cents(150),
+      pendingRefundAmountCents: cents(450),
+    };
+    expect(refundRowLabel(partly, de, 'de', now)).toBe(
+      `09:01, Gäste, Test Guest, 6,00${NBSP}€, 1,50${NBSP}€ erstattet, eine Erstattung läuft`,
+    );
+  });
+
+  it('an older or pending search result says its date and its status', () => {
+    const old = { ...row, status: 'pending' as const, createdAt: '2026-10-28T12:52:04.446Z' };
+    expect(refundRowLabel(old, en, 'en', now)).toBe(
+      'Pending, 28/10/2026, 13:52, Guest, Test Guest, €6.00',
+    );
   });
 });

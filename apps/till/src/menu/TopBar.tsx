@@ -1,5 +1,6 @@
 // The till's own top bar: where am I (mensa and till), the language switch, and the screen's
-// one action on the right ("Sign out" on the menu, "New order" on the QR screen).
+// action on the right ("Sign out" on the menu, "New order" on the QR screen), with an optional
+// second one before it ("Refunds" on the menu).
 // Drawn by the screen instead of a native header: a header bar would spend a full row on a
 // title, while the landscape tablet has room for everything on one line.
 import { Button, LanguageSwitch, useTheme } from '@mensa/ui';
@@ -14,9 +15,11 @@ interface TopBarProps {
   subtitle: string | null;
   /** The action on the right. */
   action: { label: string; onPress: () => void };
+  /** A second action, left of it. Outlined too: neither is the screen's main task. */
+  secondary?: { label: string; onPress: () => void } | undefined;
 }
 
-export function TopBar({ title, subtitle, action }: TopBarProps) {
+export function TopBar({ title, subtitle, action, secondary }: TopBarProps) {
   const { colors, spacing, type } = useTheme();
   return (
     <View
@@ -46,6 +49,11 @@ export function TopBar({ title, subtitle, action }: TopBarProps) {
       </View>
       {/* Saved in the till's MMKV, so the next start (or page load) uses it too. */}
       <LanguageSwitch onChange={(language) => saveLanguage(keyValueStorage(), language)} />
+      {secondary !== undefined && (
+        <View style={styles.action}>
+          <Button variant="outlined" label={secondary.label} onPress={secondary.onPress} />
+        </View>
+      )}
       {/* A fixed width: the shared Button stretches to fill its parent. */}
       <View style={styles.action}>
         <Button variant="outlined" label={action.label} onPress={action.onPress} />

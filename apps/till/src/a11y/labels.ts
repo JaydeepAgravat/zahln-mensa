@@ -8,8 +8,11 @@
 import type { MenuItem } from '@mensa/api';
 import { cents, formatCents } from '@mensa/domain';
 import { moneyLocaleFor, type Language, type useTranslation } from '@mensa/i18n';
+import { paymentStatus } from '@mensa/tokens';
 import type { Totals } from '../menu/basket';
 import { itemName } from '../menu/mensa';
+import { formatBerlinDateTime, formatBerlinTime, isTodayBerlin } from '../refunds/berlinTime';
+import type { RefundRow } from '../refunds/list';
 
 /** The app's typed t(): the screens pass the one from useTranslation(), tests a real instance's. */
 export type Translate = ReturnType<typeof useTranslation>['t'];
@@ -55,4 +58,47 @@ export function totalsLabel(sums: Totals, t: Translate, language: Language): str
 export function countdownLabel(seconds: number, t: Translate): string {
   if (seconds > 60) return t('till.order.timeLeftA11y', { count: Math.round(seconds / 60) });
   return t('till.order.timeLeftLastMinuteA11y');
+}
+
+/**
+ * When a payment was made, as the refunds list shows it: "09:01" for today, the date as well
+ * for an older one (a search result). Berlin time, like the list's "today".
+ */
+export function paymentTime(createdAt: string, language: Language, nowMs: number): string {
+  return isTodayBerlin(createdAt, nowMs)
+    ? formatBerlinTime(createdAt)
+    : formatBerlinDateTime(createdAt, language);
+}
+
+/**
+ * One row of the refunds list as one sentence, so TalkBack and VoiceOver read the row as one
+ * button instead of five loose texts: "09:01, Guest, Test Guest, €6.00, €1.50 refunded, a
+ * refund is pending". The status word comes first only when it is not "confirmed" (a search
+ * can find a pending or declined payment; today's list holds confirmed ones only).
+ */
+export function refundRowLabel(
+  row: RefundRow,
+  t: Translate,
+  language: Language,
+  nowMs: number,
+): string {
+  const locale = moneyLocaleFor(language);
+  const parts = [
+    t('till.refunds.rowA11y', {
+      time: paymentTime(row.createdAt, language, nowMs),
+      group: t(`priceGroup.${row.priceGroup}`),
+      name: row.payerName,
+      amount: formatCents(row.amountCents, locale),
+    }),
+  ];
+  if (row.status !== 'confirmed') parts.unshift(t(paymentStatus[row.status].labelKey));
+  if (row.refundedAmountCents > 0) {
+    parts.push(
+      t('till.refunds.rowRefundedA11y', {
+        amount: formatCents(row.refundedAmountCents, locale),
+      }),
+    );
+  }
+  if (row.pendingRefundAmountCents > 0) parts.push(t('till.refunds.rowPendingA11y'));
+  return parts.join(', ');
 }

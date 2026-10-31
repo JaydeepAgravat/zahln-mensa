@@ -15,8 +15,14 @@ import { serverClock, sessionStore } from '@/api';
 import { useDevtools } from '@/devtools/useDevtools';
 import { resumeDecision } from '@/order/resume';
 import { orderFlow } from '@/order/useOrderIntent';
+import { resumePaymentId } from '@/refunds/screen';
 import { useSession } from '@/session/useSession';
-import { mmkvInstance, orderIntentStore, prepareStorage } from '@/storage/appStorage';
+import {
+  mmkvInstance,
+  orderIntentStore,
+  prepareStorage,
+  refundIntentStore,
+} from '@/storage/appStorage';
 
 // The storage gate, in its simplest form: the till's MMKV has no key to fetch first, so opening
 // it is synchronous. Done here, when this file loads and before the first render, so the saved
@@ -144,12 +150,38 @@ function useResumeOrder(username: string | null): void {
   }, [navigatorReady, username, router, pathname]);
 }
 
+/**
+ * Resume a refund after a kill (S5): once a cashier is signed in, a refund intent of THIS
+ * cashier on disk opens that payment's refund screen, which continues it (src/refunds/screen.ts
+ * decides how: the same POST again with the saved key, or following the refund it already
+ * made). The intent is cleared by that screen once the refund is settled, never here.
+ * Runs at start and after every sign-in, after useResumeOrder (so a resumed refund is on top).
+ */
+function useResumeRefund(username: string | null): void {
+  const router = useRouter();
+  const pathname = usePathname();
+  const navigatorReady = useRootNavigationState()?.key !== undefined;
+  // The cashier we already checked for, so a re-render does not push the screen twice.
+  const checkedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!navigatorReady || username === null) return;
+    if (checkedFor.current === username) return;
+    checkedFor.current = username;
+    const paymentId = resumePaymentId(refundIntentStore().read(), username);
+    if (paymentId === null) return;
+    const href = `/refunds/${paymentId}` as const;
+    // On the web a reload of that page already shows it; a second copy would stack.
+    if (pathname !== href) router.push(href);
+  }, [navigatorReady, username, router, pathname]);
+}
+
 // A separate component because useTheme() must run inside <ThemeProvider>.
 function ThemedStack() {
   const { colors } = useTheme();
   const session = useSession();
   useForgetDataOnSignOut(session.status === 'signedOut');
   useResumeOrder(session.status === 'signedIn' ? session.username : null);
+  useResumeRefund(session.status === 'signedIn' ? session.username : null);
 
   // Until restore() has decided, neither screen is right: the login list for a moment and then
   // the menu would look like a glitch.
@@ -178,6 +210,10 @@ function ThemedStack() {
           {/* No iOS swipe-back: the QR screen is left only through "New order" / "Cancel
               order", which also forget the order (Android's Back is caught in the screen). */}
           <Stack.Screen name="order/[id]" options={{ gestureEnabled: false }} />
+          {/* Refunds: the list and one payment. Back (and the swipe) are fine here: a refund
+              that is out stays on disk and the list offers the way back to it. */}
+          <Stack.Screen name="refunds/index" />
+          <Stack.Screen name="refunds/[paymentId]" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="(auth)/login" />

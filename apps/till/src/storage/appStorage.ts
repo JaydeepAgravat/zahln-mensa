@@ -13,6 +13,7 @@
 import { memoryKeyValue, type KeyValueStorage } from '@mensa/ui/storage';
 import { createMMKV, type MMKV } from 'react-native-mmkv';
 import { mmkvOrderIntentStore, type OrderIntentStore } from '../order/intentStore';
+import { mmkvRefundIntentStore, type RefundIntentStore } from '../refunds/intentStore';
 
 let mmkv: MMKV | null = null;
 let keyValue: KeyValueStorage = memoryKeyValue();
@@ -43,6 +44,14 @@ export function keyValueStorage(): KeyValueStorage {
  */
 export function orderIntentStore(): OrderIntentStore {
   return mmkvOrderIntentStore(keyValue);
+}
+
+/**
+ * The refund being sent (key `refundIntent`, see refunds/intentStore.ts). Built on each call,
+ * like orderIntentStore().
+ */
+export function refundIntentStore(): RefundIntentStore {
+  return mmkvRefundIntentStore(keyValue);
 }
 
 /** The MMKV instance (for the Rozenite storage panel later); null without disk. */
