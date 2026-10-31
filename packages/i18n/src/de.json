@@ -301,6 +301,43 @@
       "empty": "Keine Zahlungen gefunden.",
       "idle": "Filter wählen und „Suchen“ drücken, oder gleich „Suchen“ für alle Zahlungen."
     },
+    "export": {
+      "button": "CSV exportieren",
+      "cancel": "Export abbrechen",
+      "hint": "Speichert alle Zahlungen der unten angezeigten Suche, alle Seiten, als CSV-Datei für Excel. Änderungen im Formular zählen erst nach „Suchen“.",
+      "progressLabel": "Fortschritt des Exports",
+      "starting": "Export startet …",
+      "progress_one": "Seite {{pages}} · {{count}} Zeile",
+      "progress_other": "Seite {{pages}} · {{count}} Zeilen",
+      "announce_one": "Export läuft: Seite {{pages}}, bisher {{count}} Zeile.",
+      "announce_other": "Export läuft: Seite {{pages}}, bisher {{count}} Zeilen.",
+      "done_one": "{{count}} Zeile nach {{filename}} exportiert.",
+      "done_other": "{{count}} Zeilen nach {{filename}} exportiert.",
+      "cancelled": "Export abgebrochen. Es wurde keine Datei gespeichert.",
+      "failed": "Der Export wurde abgebrochen, es wurde keine Datei gespeichert.",
+      "yes": "ja",
+      "no": "nein",
+      "column": {
+        "paymentId": "Zahlungs-ID",
+        "createdAt": "Erstellt (Berliner Zeit)",
+        "updatedAt": "Geändert (Berliner Zeit)",
+        "status": "Status",
+        "mensa": "Mensa",
+        "till": "Kasse",
+        "payerId": "ID der zahlenden Person",
+        "payerName": "Zahlende Person",
+        "priceGroup": "Preisgruppe",
+        "amount": "Betrag",
+        "refunded": "Erstattet",
+        "pendingRefund": "Erstattung ausstehend",
+        "refundable": "Erstattbar",
+        "currency": "Währung",
+        "needsAttention": "Braucht Klärung",
+        "attentionReasons": "Gründe für Klärung",
+        "orderId": "Bestell-ID",
+        "version": "Version"
+      }
+    },
     "paymentsTable": {
       "column": {
         "time": "Zeit",

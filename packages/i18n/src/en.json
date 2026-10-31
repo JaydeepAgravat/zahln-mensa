@@ -301,6 +301,43 @@
       "empty": "No payments match.",
       "idle": "Choose filters and press Search, or press Search to see every payment."
     },
+    "export": {
+      "button": "Export CSV",
+      "cancel": "Cancel export",
+      "hint": "Saves every payment of the search shown below, all pages, as a CSV file for Excel. Changes in the form count after you press Search.",
+      "progressLabel": "Export progress",
+      "starting": "Starting the export…",
+      "progress_one": "Page {{pages}} · {{count}} row",
+      "progress_other": "Page {{pages}} · {{count}} rows",
+      "announce_one": "Exporting: page {{pages}}, {{count}} row so far.",
+      "announce_other": "Exporting: page {{pages}}, {{count}} rows so far.",
+      "done_one": "{{count}} row exported to {{filename}}.",
+      "done_other": "{{count}} rows exported to {{filename}}.",
+      "cancelled": "Export cancelled. No file was saved.",
+      "failed": "The export stopped and no file was saved.",
+      "yes": "yes",
+      "no": "no",
+      "column": {
+        "paymentId": "Payment ID",
+        "createdAt": "Created (Berlin time)",
+        "updatedAt": "Updated (Berlin time)",
+        "status": "Status",
+        "mensa": "Mensa",
+        "till": "Till",
+        "payerId": "Payer ID",
+        "payerName": "Payer name",
+        "priceGroup": "Price group",
+        "amount": "Amount",
+        "refunded": "Refunded",
+        "pendingRefund": "Refund pending",
+        "refundable": "Refundable",
+        "currency": "Currency",
+        "needsAttention": "Needs attention",
+        "attentionReasons": "Attention reasons",
+        "orderId": "Order ID",
+        "version": "Version"
+      }
+    },
     "paymentsTable": {
       "column": {
         "time": "Time",

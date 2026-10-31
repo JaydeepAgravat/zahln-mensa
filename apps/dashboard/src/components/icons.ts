@@ -14,6 +14,7 @@ import cancel from '@material-design-icons/svg/filled/cancel.svg?raw';
 import checkCircle from '@material-design-icons/svg/filled/check_circle.svg?raw';
 import chevronLeft from '@material-design-icons/svg/filled/chevron_left.svg?raw';
 import chevronRight from '@material-design-icons/svg/filled/chevron_right.svg?raw';
+import download from '@material-design-icons/svg/filled/download.svg?raw';
 import error from '@material-design-icons/svg/filled/error.svg?raw';
 import errorOutline from '@material-design-icons/svg/filled/error_outline.svg?raw';
 import helpOutline from '@material-design-icons/svg/filled/help_outline.svg?raw';
@@ -56,6 +57,8 @@ export const icons = {
   refresh,
   /** The payment search's submit button. */
   search,
+  /** The payment search's "Export CSV" (S10). */
+  download,
   /** The payment detail: "Back to the list", "Payment not found", "may not see this payment". */
   'arrow-back': arrowBack,
   'search-off': searchOff,

@@ -10,7 +10,10 @@
 // - Pages: useInfiniteQuery, 50 a page, "Load more" follows `nextCursor`; every read goes
 //   through the per-row version guard (payments/pages.ts).
 // - No polling: a search is a snapshot the user asked for. "Search" again with the same
-//   filters starts it over from page 1 with fresh data. S10's CSV export walks these filters.
+//   filters starts it over from page 1 with fresh data.
+// - "Export CSV" (S10) saves the SUBMITTED search, every page of it, not the form's draft and
+//   not only the rows loaded on screen (export/useCsvExport.ts). A new search or leaving the
+//   page aborts a running export.
 import { mensasQuery, paymentsQuery, queryKeys, type Mensa, type PaymentPage } from '@mensa/api';
 import { pickLanguage, useTranslation } from '@mensa/i18n';
 import {
@@ -21,10 +24,13 @@ import {
 } from '@tanstack/react-query';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
-import { api } from '../api';
+import { api, serverClock } from '../api';
 import { Button } from '../components/Button';
 import { Icon } from '../components/Icon';
 import { StateMessage } from '../components/StateMessage';
+import { exportFilename } from '../export/csv';
+import { ExportStatus } from '../export/ExportStatus';
+import { useCsvExport } from '../export/useCsvExport';
 import {
   EMPTY_FILTERS,
   filtersFromParams,
@@ -65,6 +71,13 @@ export function PaymentsPage() {
   const urlError = validateFilters(submitted);
   const active = (hasFilters(submitted) || searchAll) && urlError === null;
   const apiFilters = toPaymentFilters(submitted);
+
+  // The export follows the submitted search; "search all" is part of it (same empty URL).
+  const csv = useCsvExport(searchAll ? `${urlKey}#all` : urlKey);
+  const exporting = csv.state.kind === 'running';
+  function startExport(): void {
+    csv.start(apiFilters, exportFilename(submitted, serverClock.now()));
+  }
 
   // The form's draft follows the URL when it changes from outside (Back, Forward, a link).
   // State adjusted during render, React's pattern for following a value, no effect.
@@ -160,6 +173,7 @@ export function PaymentsPage() {
     to: useId(),
     datesHint: useId(),
     error: useId(),
+    exportHint: useId(),
   };
   const dateDescribedBy = rangeError === null ? ids.datesHint : `${ids.datesHint} ${ids.error}`;
   const loadingFirst = results.isPending && results.fetchStatus === 'fetching';
@@ -311,8 +325,25 @@ export function PaymentsPage() {
           <Button variant="outlined" onClick={onClear}>
             {t('dashboard.payments.clear')}
           </Button>
+          {/* One button for both: while a walk runs it is "Cancel export", so the focus stays
+              on it and the same key press stops what it started. Disabled until a search is
+              submitted: there is nothing to export yet. */}
+          <Button
+            variant="outlined"
+            icon={exporting ? 'cancel' : 'download'}
+            disabled={!active}
+            aria-describedby={ids.exportHint}
+            onClick={exporting ? csv.cancel : startExport}
+          >
+            {exporting ? t('dashboard.export.cancel') : t('dashboard.export.button')}
+          </Button>
         </div>
+        <p id={ids.exportHint} className={`${local.hint} ${local.full}`}>
+          {t('dashboard.export.hint')}
+        </p>
       </form>
+
+      <ExportStatus state={csv.state} onRetry={startExport} />
 
       <section aria-busy={busy} className={local.results}>
         {!active ? (

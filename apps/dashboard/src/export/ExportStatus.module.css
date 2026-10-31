@@ -1,0 +1,35 @@
+/* The CSV export's progress and outcome under the search form. */
+
+.export {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-sm);
+}
+
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--md-sys-spacing-md);
+}
+
+/* The browser's own bar, tinted with the theme colour (accent-color reaches the native
+   <progress> in Chrome, Edge and Firefox). */
+.bar {
+  width: 12rem;
+  max-width: 100%;
+  accent-color: var(--md-sys-color-primary);
+}
+
+.text,
+.outcome {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.outcome {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-xs);
+  color: var(--md-sys-color-on-surface);
+}

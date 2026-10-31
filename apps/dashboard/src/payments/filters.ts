@@ -6,8 +6,9 @@
 // login after a reload) brings back the same filters and results. The URL holds the SUBMITTED
 // search; the form's fields are a draft until "Search".
 //
-// S10: the CSV export will reuse toPaymentFilters for the search on screen and walk
-// `nextCursor` with `limit: 200` (the server's maximum) instead of 50.
+// The CSV export (export/exportPayments.ts) takes toPaymentFilters of the same submitted search
+// and walks `nextCursor` with `limit: 200` (the server's maximum) instead of 50, so the file and
+// the table can never disagree about which payments a filter means.
 import type { PaymentFilters, PaymentStatus } from '@mensa/api';
 import { isValidDate, shiftBerlinDate, startOfBerlinDay } from '@mensa/domain';
 
