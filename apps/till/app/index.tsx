@@ -4,6 +4,7 @@
 // stays mounted under the QR screen for as long as the cashier is signed in.
 import { mensasQuery } from '@mensa/api';
 import { pickLanguage, useTranslation } from '@mensa/i18n';
+import { orderStatus } from '@mensa/tokens';
 import { Button, StateMessage, useTheme } from '@mensa/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -17,6 +18,7 @@ import { myMensa, tillName } from '@/menu/mensa';
 import { MenuPanel } from '@/menu/MenuPanel';
 import { RingUpNotice } from '@/menu/RingUpNotice';
 import { TopBar } from '@/menu/TopBar';
+import { flowOrderId } from '@/order/intent';
 import { discardOrder, retryOrder, ringUp, useOrderIntent } from '@/order/useOrderIntent';
 import { useSession } from '@/session/useSession';
 
@@ -47,6 +49,8 @@ export default function Menu() {
     dispatch({ type: 'clear' }),
   );
   const locked = flow.kind === 'creating' || flow.kind === 'failed';
+  // The order the flow still shows (open, paying, paid, expired, or resuming), if any.
+  const shownOrderId = flowOrderId(flow);
 
   // The guard only renders this screen while signed in; this check is for TypeScript, and
   // covers the one render in which sign out has happened and the guard has not yet acted.
@@ -129,11 +133,11 @@ export default function Menu() {
         subtitle={mensa === null ? null : tillName(mensa, user.tillId)}
         action={{ label: t('session.signOut'), onPress: () => void sessionStore.signOut() }}
       />
-      {flow.kind === 'open' && (
-        // Only reachable on the web (the browser's Back button): on Android and iOS the QR
-        // screen cannot be left except through "New order" / "Cancel order". The order is still
-        // open (and the reducer takes RING_UP only when idle), so the cashier gets a way back to
-        // it instead of a Ring up button that does nothing.
+      {shownOrderId !== null && (
+        // Only reachable on the web (the browser's Back button): on Android and iOS the order
+        // screen cannot be left except through "New order" / "Cancel order". The flow still
+        // holds the order (and the reducer takes RING_UP only when idle), so the cashier gets a
+        // way back to it instead of a Ring up button that does nothing.
         <View
           style={[
             styles.stillOpen,
@@ -143,12 +147,16 @@ export default function Menu() {
           <Text
             style={[type.bodyLarge, styles.stillOpenText, { color: colors.onSecondaryContainer }]}
           >
-            {t('till.ringUp.stillOpen', { id: flow.order.id })}
+            {t('till.ringUp.stillShown', {
+              id: shownOrderId,
+              // Resuming: not read yet, so no status word to give.
+              status: 'order' in flow ? t(orderStatus[flow.kind].labelKey) : '…',
+            })}
           </Text>
           <View style={styles.showOrder}>
             <Button
               label={t('till.ringUp.showOrder')}
-              onPress={() => router.push(`/order/${flow.order.id}`)}
+              onPress={() => router.push(`/order/${shownOrderId}`)}
             />
           </View>
         </View>

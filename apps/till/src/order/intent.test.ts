@@ -1,11 +1,15 @@
+import type { Order } from '@mensa/api';
 import { describe, expect, it } from 'vitest';
 import {
   canRetry,
   failureFor,
+  flowOrderId,
   IDLE,
   orderIntentReducer,
+  orderOnScreen,
   orderProblemToEvent,
   sendKey,
+  stateForOrder,
   type OrderEvent,
   type OrderIntentState,
 } from './intent';
@@ -223,5 +227,257 @@ describe('sendKey', () => {
     expect(sendKey(IDLE)).toBeNull();
     expect(sendKey(lost)).toBeNull();
     expect(sendKey(open)).toBeNull();
+  });
+});
+
+// S4: the states after `open`. The reads below are the same order at later versions, as the
+// poll of GET /orders/{id} returns them (live on 31 Oct: open v1 → paying v2 → paid v3; an
+// expired order keeps its version).
+const read = (status: Order['status'], version: number, extra: Partial<Order> = {}): Order => ({
+  ...sampleOrder,
+  status,
+  version,
+  ...extra,
+});
+const payingRead = read('paying', 2, { paymentId: 'pay_1' });
+const paidRead = read('paid', 3, { paymentId: 'pay_1' });
+const paying: OrderIntentState = { kind: 'paying', order: payingRead };
+const paid: OrderIntentState = { kind: 'paid', order: paidRead };
+const expired: OrderIntentState = { kind: 'expired', order: read('expired', 1) };
+const orderRead = (order: Order): OrderEvent => ({ type: 'ORDER_READ', order });
+
+describe('ORDER_READ: the status decides', () => {
+  it('open → paying when a payment is being checked', () => {
+    expect(orderIntentReducer(open, orderRead(payingRead))).toEqual(paying);
+  });
+
+  it('paying → paid', () => {
+    expect(orderIntentReducer(paying, orderRead(paidRead))).toEqual(paid);
+  });
+
+  it('open → paid in one step (the paying read fell between two polls)', () => {
+    expect(orderIntentReducer(open, orderRead(paidRead))).toEqual(paid);
+  });
+
+  it('open → expired by the server’s word, at the SAME version', () => {
+    const sameVersion = read('expired', 1);
+    expect(orderIntentReducer(open, orderRead(sameVersion))).toEqual({
+      kind: 'expired',
+      order: sameVersion,
+    });
+  });
+
+  it('open → open with the newer read (no notice)', () => {
+    const again = read('open', 1, { expiresAt: '2026-10-31T10:05:00Z' });
+    expect(orderIntentReducer(open, orderRead(again))).toEqual({ kind: 'open', order: again });
+  });
+
+  it('paid → paid with a newer read; it stays paid', () => {
+    const later = read('paid', 4, { paymentId: 'pay_1' });
+    expect(orderIntentReducer(paid, orderRead(later))).toEqual({ kind: 'paid', order: later });
+  });
+
+  it('expired → paying or paid: a payment came in during the last second, and the server wins', () => {
+    expect(orderIntentReducer(expired, orderRead(payingRead))).toEqual(paying);
+    expect(orderIntentReducer(expired, orderRead(paidRead))).toEqual(paid);
+  });
+
+  it('expired → open is ignored: the countdown already said so, the server has not flipped yet', () => {
+    expect(orderIntentReducer(expired, orderRead(read('open', 1)))).toBe(expired);
+    expect(orderIntentReducer(expired, orderRead(read('open', 2)))).toBe(expired);
+  });
+
+  it('is ignored outside the order states', () => {
+    expect(orderIntentReducer(IDLE, orderRead(payingRead))).toBe(IDLE);
+    expect(orderIntentReducer(creating, orderRead(payingRead))).toBe(creating);
+    expect(orderIntentReducer(lost, orderRead(payingRead))).toBe(lost);
+  });
+
+  it('is ignored for another order (an old screen’s late answer)', () => {
+    const other = read('paid', 9, { id: 'ord_other' });
+    expect(orderIntentReducer(open, orderRead(other))).toBe(open);
+    expect(orderIntentReducer(paying, orderRead(other))).toBe(paying);
+  });
+});
+
+describe('ORDER_READ: the version guard', () => {
+  it('a LOWER version is a stale read: same state object', () => {
+    expect(orderIntentReducer(paying, orderRead(read('open', 1)))).toBe(paying);
+    expect(orderIntentReducer(paid, orderRead(payingRead))).toBe(paid);
+    expect(orderIntentReducer(paid, orderRead(read('open', 1)))).toBe(paid);
+  });
+
+  it('an EQUAL version is accepted (an expiring order keeps its version)', () => {
+    const payingAgain = read('paying', 2, { paymentId: 'pay_1' });
+    expect(orderIntentReducer(paying, orderRead(payingAgain))).toEqual({
+      kind: 'paying',
+      order: payingAgain,
+    });
+  });
+
+  it('a HIGHER version is accepted', () => {
+    expect(orderIntentReducer(paying, orderRead(paidRead))).toEqual(paid);
+  });
+
+  it('the very same order object changes nothing', () => {
+    expect(orderIntentReducer(open, orderRead(sampleOrder))).toBe(open);
+  });
+});
+
+describe('ORDER_READ: a declined payment', () => {
+  const freeAgain = read('open', 3, { paymentId: null });
+
+  it('paying → open with the notice', () => {
+    expect(orderIntentReducer(paying, orderRead(freeAgain))).toEqual({
+      kind: 'open',
+      order: freeAgain,
+      declinedOnce: true,
+    });
+  });
+
+  it('the notice stays on re-reads while open, and goes with the next change', () => {
+    const declined = orderIntentReducer(paying, orderRead(freeAgain));
+    const reread = orderIntentReducer(declined, orderRead(read('open', 3, { paymentId: null })));
+    expect(reread).toMatchObject({ kind: 'open', declinedOnce: true });
+    const secondTry = orderIntentReducer(
+      reread,
+      orderRead(read('paying', 4, { paymentId: 'pay_2' })),
+    );
+    expect(secondTry).toEqual({ kind: 'paying', order: read('paying', 4, { paymentId: 'pay_2' }) });
+    const paidNow = orderIntentReducer(
+      secondTry,
+      orderRead(read('paid', 5, { paymentId: 'pay_2' })),
+    );
+    expect(paidNow.kind).toBe('paid');
+  });
+
+  it('a declined payment whose order has run out of time: open, then TIMED_OUT → expired', () => {
+    const declined = orderIntentReducer(paying, orderRead(freeAgain));
+    expect(orderIntentReducer(declined, { type: 'TIMED_OUT', orderId: sampleOrder.id })).toEqual({
+      kind: 'expired',
+      order: freeAgain,
+    });
+  });
+});
+
+describe('TIMED_OUT', () => {
+  const timedOut: OrderEvent = { type: 'TIMED_OUT', orderId: sampleOrder.id };
+
+  it('open → expired, keeping the order', () => {
+    expect(orderIntentReducer(open, timedOut)).toEqual({ kind: 'expired', order: sampleOrder });
+  });
+
+  it('is ignored while paying: a pending payment holds the order past expiresAt', () => {
+    expect(orderIntentReducer(paying, timedOut)).toBe(paying);
+  });
+
+  it('is ignored when paid, already expired, or idle', () => {
+    expect(orderIntentReducer(paid, timedOut)).toBe(paid);
+    expect(orderIntentReducer(expired, timedOut)).toBe(expired);
+    expect(orderIntentReducer(IDLE, timedOut)).toBe(IDLE);
+  });
+
+  it('is ignored for another order', () => {
+    expect(orderIntentReducer(open, { type: 'TIMED_OUT', orderId: 'ord_other' })).toBe(open);
+  });
+});
+
+describe('RESUME', () => {
+  const resuming: OrderIntentState = { kind: 'resuming', orderId: sampleOrder.id };
+
+  it('idle → resuming with the saved order id', () => {
+    expect(orderIntentReducer(IDLE, { type: 'RESUME', orderId: sampleOrder.id })).toEqual(resuming);
+  });
+
+  it('is ignored unless idle, and for an empty id', () => {
+    expect(orderIntentReducer(open, { type: 'RESUME', orderId: 'ord_x' })).toBe(open);
+    expect(orderIntentReducer(creating, { type: 'RESUME', orderId: 'ord_x' })).toBe(creating);
+    expect(orderIntentReducer(IDLE, { type: 'RESUME', orderId: '' })).toBe(IDLE);
+  });
+
+  it('the first read decides the state, whatever its status', () => {
+    expect(orderIntentReducer(resuming, orderRead(sampleOrder))).toEqual(open);
+    expect(orderIntentReducer(resuming, orderRead(payingRead))).toEqual(paying);
+    expect(orderIntentReducer(resuming, orderRead(paidRead))).toEqual(paid);
+    expect(orderIntentReducer(resuming, orderRead(read('expired', 1)))).toEqual(expired);
+  });
+
+  it('a read of another order is ignored', () => {
+    expect(orderIntentReducer(resuming, orderRead(read('open', 1, { id: 'ord_x' })))).toBe(
+      resuming,
+    );
+  });
+
+  it('TIMED_OUT is ignored until the order is known', () => {
+    expect(orderIntentReducer(resuming, { type: 'TIMED_OUT', orderId: sampleOrder.id })).toBe(
+      resuming,
+    );
+  });
+});
+
+describe('NEW_ORDER from the S4 states', () => {
+  it.each<[string, OrderIntentState]>([
+    ['paying', paying],
+    ['paid', paid],
+    ['expired', expired],
+    ['resuming', { kind: 'resuming', orderId: sampleOrder.id }],
+  ])('%s → idle', (_name, state) => {
+    expect(orderIntentReducer(state, { type: 'NEW_ORDER' })).toEqual(IDLE);
+  });
+});
+
+describe('flowOrderId', () => {
+  it('the order shown, or about to be', () => {
+    expect(flowOrderId(open)).toBe(sampleOrder.id);
+    expect(flowOrderId(paying)).toBe(sampleOrder.id);
+    expect(flowOrderId(paid)).toBe(sampleOrder.id);
+    expect(flowOrderId(expired)).toBe(sampleOrder.id);
+    expect(flowOrderId({ kind: 'resuming', orderId: 'ord_r' })).toBe('ord_r');
+  });
+
+  it('null without an order', () => {
+    expect(flowOrderId(IDLE)).toBeNull();
+    expect(flowOrderId(creating)).toBeNull();
+    expect(flowOrderId(lost)).toBeNull();
+  });
+});
+
+describe('stateForOrder', () => {
+  it.each(['open', 'paying', 'paid', 'expired'] as const)('%s → %s', (status) => {
+    const order = read(status, 1);
+    expect(stateForOrder(order)).toEqual({ kind: status, order });
+  });
+});
+
+describe('orderOnScreen', () => {
+  it('the flow’s state when it holds this order (it knows the notice and the timeout)', () => {
+    const declined: OrderIntentState = { kind: 'open', order: sampleOrder, declinedOnce: true };
+    expect(orderOnScreen(declined, sampleOrder.id, read('open', 1))).toEqual({
+      state: declined,
+      held: true,
+    });
+    expect(orderOnScreen(expired, sampleOrder.id, read('open', 1))).toEqual({
+      state: expired,
+      held: true,
+    });
+  });
+
+  it('while resuming: the read’s own status, held', () => {
+    expect(
+      orderOnScreen({ kind: 'resuming', orderId: sampleOrder.id }, sampleOrder.id, paidRead),
+    ).toEqual({ state: paid, held: true });
+  });
+
+  it('not held (a URL typed into the browser): the read’s own status', () => {
+    expect(orderOnScreen(IDLE, sampleOrder.id, payingRead)).toEqual({
+      state: paying,
+      held: false,
+    });
+  });
+
+  it('null with nothing read yet, or a read of another order', () => {
+    expect(orderOnScreen(IDLE, sampleOrder.id, undefined)).toBeNull();
+    expect(orderOnScreen({ kind: 'resuming', orderId: 'ord_r' }, 'ord_r', undefined)).toBeNull();
+    expect(orderOnScreen(IDLE, 'ord_x', sampleOrder)).toBeNull();
   });
 });

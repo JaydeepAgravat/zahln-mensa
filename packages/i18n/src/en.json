@@ -54,7 +54,7 @@
       },
       "discard": "Discard",
       "discardHint": "Back to the basket. Nothing more is sent.",
-      "stillOpen": "Order {{id}} is still open.",
+      "stillShown": "Order {{id}} is still on screen ({{status}}).",
       "showOrder": "Show order"
     },
     "order": {
@@ -71,6 +71,11 @@
       "newOrder": "New order",
       "cancel": "Cancel order",
       "cancelHint": "Only this till forgets the order. The server has no cancel; an unpaid order expires by itself after 5 minutes.",
+      "paying": "Customer is paying…",
+      "payingHint": "The code is hidden so that nobody else scans it. This usually takes a few seconds.",
+      "declined": "Payment declined, the customer can try again",
+      "paid": "Paid",
+      "paidHint": "The order is paid. On to the next one.",
       "expired": "Order expired",
       "expiredHint": "Nobody paid within 5 minutes. Start a new order.",
       "loading": "Loading the order…",

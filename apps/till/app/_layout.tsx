@@ -5,12 +5,12 @@
 import { applySavedLanguage } from '@/i18n';
 import { useTranslation } from '@mensa/i18n';
 import { ThemeProvider, useTheme } from '@mensa/ui';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Stack, usePathname, useRootNavigationState, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { serverClock, sessionStore } from '@/api';
 import { useDevtools } from '@/devtools/useDevtools';
 import { resumeDecision } from '@/order/resume';
@@ -47,6 +47,7 @@ export default function RootLayout() {
   useEffect(() => {
     void sessionStore.restore();
   }, []);
+  useAppFocus();
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -54,6 +55,28 @@ export default function RootLayout() {
       </ThemeProvider>
     </QueryClientProvider>
   );
+}
+
+/**
+ * Tells TanStack Query whether the app is in the foreground (as in the student app). React
+ * Native has no browser "window focus", so without this TanStack thinks the app is always
+ * focused, and coming back to the app never reads anything again:
+ * - back in the foreground, every query on screen that is stale is read at once (TanStack's
+ *   refetchOnWindowFocus): the menu after an hour, the order after 5 s;
+ * - in the background, polls pause, EXCEPT the order poll, which sets
+ *   refetchIntervalInBackground (see app/order/[id].tsx): a till must never stop watching an
+ *   order, and Android once reported "background" for the dev menu and never "active" again.
+ * Native only: in a browser TanStack already listens to the page's own visibilitychange
+ * event, and AppState there would only add a second source for the same thing.
+ */
+function useAppFocus(): void {
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      focusManager.setFocused(state === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
 }
 
 /**
@@ -72,9 +95,9 @@ function useForgetDataOnSignOut(signedOut: boolean): void {
 /**
  * Resume after a kill (PLAN 4.2): once a cashier is signed in, an order intent of THIS cashier
  * on disk is continued instead of forgotten (resume.ts decides):
- * - the 201 had arrived (an order id is saved): open that order's QR screen again. The screen
- *   fetches the order (the cache is empty after a restart) and counts down from its expiresAt,
- *   so the countdown goes on where it was.
+ * - the 201 had arrived (an order id is saved): RESUME, and open that order's screen again.
+ *   The screen fetches the order (the cache is empty after a restart); open counts down from
+ *   its expiresAt (the countdown goes on where it was), paying and paid show as such.
  * - the tablet died while the POST was out (no order id): RING_UP again with the SAVED key and
  *   items. The menu's useOrderIntent sends the same POST; the server answers a key it knows with
  *   the order it already made (201, Idempotent-Replayed), or makes it now, once.
@@ -98,6 +121,10 @@ function useResumeOrder(username: string | null): void {
     const decision = resumeDecision(store.read(), username, serverClock.now());
     switch (decision.kind) {
       case 'showOrder':
+        // The flow waits for that order's first read (resuming); the screen's poll sends it,
+        // and the order's status decides: open, paying, paid or expired. A paid order shows
+        // its result again, because its intent stays on disk until "New order".
+        orderFlow.dispatch({ type: 'RESUME', orderId: decision.orderId });
         // push, not replace: the menu stays underneath, and "New order" goes back to it.
         if (pathname !== `/order/${decision.orderId}`) router.push(`/order/${decision.orderId}`);
         return;

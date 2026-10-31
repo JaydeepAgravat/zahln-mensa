@@ -1,11 +1,12 @@
-// "/order/<id>": the order the cashier just rung up, for the customer to scan. Only reachable
-// when signed in (the guard in app/_layout.tsx). Left: the QR code of the server's qrPayload,
-// the order code to type in if the camera fails, and the time left. Right: what was ordered,
-// the three totals as the server priced them, the status, and "Cancel order".
+// "/order/<id>": the order the cashier just rung up, from the QR code to "Paid". Only reachable
+// when signed in (the guard in app/_layout.tsx). Left: what the customer needs now (the QR
+// code, the code and the time left; "Customer is paying…"; "Paid"; "Expired"). Right: what
+// was ordered, the three totals as the server priced them, the status, and "Cancel order".
 //
 // The order comes from the TanStack cache: useOrderIntent put the 201 body there under GET
-// /orders/{id}'s key, so this screen draws at once. After a restart the cache is empty and the
-// same query fetches it. S4 adds the poll (paying, paid) to this same query.
+// /orders/{id}'s key, so this screen draws at once. From there the same query polls the
+// order (2 s, then 5 s, see poll.ts) until it is paid or expired, and every read goes to the
+// order flow as ORDER_READ: the reducer (intent.ts) decides what the screen shows.
 import { orderQuery, type Order } from '@mensa/api';
 import { cents, formatCents } from '@mensa/domain';
 import { moneyLocaleFor, pickLanguage, useTranslation } from '@mensa/i18n';
@@ -16,12 +17,14 @@ import {
   formatCountdown,
   StateMessage,
   StatusChip,
+  useAnnounceOnIos,
   useServerCountdown,
   useTheme,
 } from '@mensa/ui';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
@@ -35,14 +38,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { countdownLabel, PRICE_GROUPS, totalsLabel } from '@/a11y/labels';
 import { api, serverClock } from '@/api';
 import { TopBar } from '@/menu/TopBar';
+import { orderOnScreen, type OrderShown } from '@/order/intent';
 import { OrderQr } from '@/order/OrderQr';
-import { endOrder, forgetOrder } from '@/order/useOrderIntent';
+import { keepNewest, orderPollMs, pollsSinceChange } from '@/order/poll';
+import { endOrder, forgetOrder, orderFlow, useOrderFlow } from '@/order/useOrderIntent';
 import { useSession } from '@/session/useSession';
 
 /**
  * How long the order in the cache counts as fresh: 5 s. Long enough that the 201 body seeded
- * by useOrderIntent is not fetched again the moment this screen mounts; short enough that a
- * return to this screen reads the order again. No polling yet: that is S4.
+ * by useOrderIntent is not fetched again the moment this screen mounts. The poll does not
+ * depend on it (refetchInterval reads on its own clock); it only decides whether coming back
+ * to the app (TanStack's focus refetch) reads the order at once.
  */
 const ORDER_STALE_MS = 5000;
 
@@ -52,7 +58,39 @@ export default function OrderScreen() {
   const router = useRouter();
   const session = useSession();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const query = useQuery({ ...orderQuery(api, id), staleTime: ORDER_STALE_MS });
+  const flow = useOrderFlow();
+
+  const query = useQuery({
+    ...orderQuery(api, id),
+    staleTime: ORDER_STALE_MS,
+    // The version guard of the cache: a lower version never replaces what is stored (and so
+    // never reaches the screen). Equal and higher are taken.
+    structuralSharing: keepNewest<Order>,
+    // 2 s for the first reads after each change, then 5 s, with jitter; false once paid or
+    // expired. Reads = answers + failures, so an outage also slows down to 5 s.
+    // pollsSinceChange: the pace is fast again after every change of status.
+    refetchInterval: (polled) => orderPollMs(polled.state.data?.status, pollsSinceChange(polled)),
+    // Not gated on TanStack's focus flag (see useAppFocus in app/_layout.tsx): on 30 Oct
+    // Android reported "background" for an overlay (the dev menu; on a device a permission
+    // dialog or a system sheet) and never "active" again, which froze every poll of the
+    // student's payment in flight. A till must never stop watching an order: the customer is
+    // standing there. These polls run until the order is paid or expired, foreground or not.
+    refetchIntervalInBackground: true,
+  });
+
+  // Every new read goes to the flow. Keyed on what can change (version, status) and on
+  // whether the flow holds this order yet: after a restart RESUME comes from the layout,
+  // and the read that arrived first is sent again once the flow is waiting for it.
+  // useEffectEvent reads the newest data without making the object a dependency.
+  const data = query.data;
+  const held = orderOnScreen(flow, id, data)?.held ?? false;
+  const readKey = data === undefined ? null : `${held}:${data.version}:${data.status}`;
+  const sendRead = useEffectEvent(() => {
+    if (query.data !== undefined) orderFlow.dispatch({ type: 'ORDER_READ', order: query.data });
+  });
+  useEffect(() => {
+    if (readKey !== null) sendRead();
+  }, [readKey]);
 
   // Android's Back button does nothing here: the way out is "New order" / "Cancel order",
   // which also forget the order. A Back that left the order on disk and the flow `open` would
@@ -75,8 +113,12 @@ export default function OrderScreen() {
     else router.replace('/');
   }
 
+  const shown = orderOnScreen(flow, id, data);
+
   function body() {
-    if (query.data !== undefined) return <OrderView order={query.data} onFinish={finish} />;
+    if (shown !== null) {
+      return <OrderView shown={shown.state} held={shown.held} onFinish={finish} />;
+    }
     if (query.isError) {
       return (
         <StateMessage
@@ -103,8 +145,8 @@ export default function OrderScreen() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.surface }]}>
       <TopBar
-        title={query.data?.mensa.name ?? session.session.user.displayName}
-        subtitle={query.data?.till.name ?? null}
+        title={data?.mensa.name ?? session.session.user.displayName}
+        subtitle={data?.till.name ?? null}
         action={{ label: t('till.order.newOrder'), onPress: finish }}
       />
       {body()}
@@ -113,32 +155,44 @@ export default function OrderScreen() {
 }
 
 interface OrderViewProps {
-  order: Order;
+  /** What the screen shows (see orderOnScreen). */
+  shown: OrderShown;
+  /** The flow holds this order: its countdown may dispatch TIMED_OUT. */
+  held: boolean;
   onFinish: () => void;
 }
 
-/** The order with its QR code, while it can be paid, or the "expired" state once it cannot. */
-function OrderView({ order, onFinish }: OrderViewProps) {
+/** The order in its current state: QR code, "paying", "paid" or "expired", and the lines. */
+function OrderView({ shown, held, onFinish }: OrderViewProps) {
   const { t, i18n } = useTranslation();
   const { colors, spacing, type } = useTheme();
   const language = pickLanguage([i18n.language]);
   const locale = moneyLocaleFor(language);
+  const { order } = shown;
 
   // Seconds left by SERVER time, re-read from the clock every second (shared with the student
   // app). An order fetched after a restart has the same expiresAt, so the countdown goes on
   // where it was instead of starting again at 5:00.
   const seconds = useServerCountdown(order.expiresAt, serverClock);
-  // Expired by the server's own word (a read after expiry) or by its clock reaching expiresAt.
-  // S4's poll will usually bring the `expired` status too; the clock is not late by a poll.
-  const expired = order.status === 'expired' || seconds === 0;
+  const timeUp = seconds === 0;
+  // At 0 the reducer moves `open` to `expired` at once, instead of waiting up to a poll for
+  // the server to say so. Only `open`: a pending payment holds the order (the reducer ignores
+  // TIMED_OUT in `paying` anyway). Not held (a URL typed into the browser): the flow is not
+  // showing this order, so the screen decides from the clock below without the reducer.
+  useEffect(() => {
+    if (held && timeUp && shown.kind === 'open') {
+      orderFlow.dispatch({ type: 'TIMED_OUT', orderId: order.id });
+    }
+  }, [held, timeUp, shown.kind, order.id]);
+  const kind = !held && timeUp && shown.kind === 'open' ? 'expired' : shown.kind;
 
   // Nothing can be paid any more: the intent leaves the disk, so a restart does not reopen
-  // this order. The screen stays on "Expired" until the cashier taps New order.
+  // this order. The screen stays on "Expired" until the cashier taps New order. A paid order
+  // keeps its intent until "New order": a restart shows the result again.
   useEffect(() => {
-    if (expired) forgetOrder(order.id);
-  }, [expired, order.id]);
+    if (kind === 'expired') forgetOrder(order.id);
+  }, [kind, order.id]);
 
-  const status = expired ? orderStatus.expired : orderStatus[order.status];
   // The server's totals (`amounts`, the cashier view of the order), not the basket's: the
   // server priced this order, and a menu changed since the till loaded it would make ours
   // wrong. cents() checks each one: a broken amount throws instead of showing a wrong total.
@@ -151,13 +205,10 @@ function OrderView({ order, onFinish }: OrderViewProps) {
           guest: cents(order.amounts.guest),
         };
 
-  return (
-    <View style={styles.panes}>
-      <ScrollView
-        style={styles.left}
-        contentContainerStyle={[styles.leftContent, { padding: spacing.lg, gap: spacing.md }]}
-      >
-        {expired ? (
+  function left() {
+    switch (kind) {
+      case 'expired':
+        return (
           <StateMessage
             icon="timer-off"
             title={t('till.order.expired')}
@@ -167,8 +218,15 @@ function OrderView({ order, onFinish }: OrderViewProps) {
               <Button label={t('till.order.newOrder')} onPress={onFinish} />
             </View>
           </StateMessage>
-        ) : (
+        );
+      case 'paying':
+        return <PayingPanel />;
+      case 'paid':
+        return <PaidPanel onFinish={onFinish} />;
+      case 'open':
+        return (
           <>
+            {shown.kind === 'open' && shown.declinedOnce === true && <DeclinedNotice />}
             <OrderQr payload={order.qrPayload} label={t('till.order.qrA11y', { id: order.id })} />
             <View style={[styles.code, { gap: spacing.xs }]}>
               <Text style={[type.labelLarge, { color: colors.onSurfaceVariant }]}>
@@ -197,7 +255,17 @@ function OrderView({ order, onFinish }: OrderViewProps) {
               />
             </View>
           </>
-        )}
+        );
+    }
+  }
+
+  return (
+    <View style={styles.panes}>
+      <ScrollView
+        style={styles.left}
+        contentContainerStyle={[styles.leftContent, { padding: spacing.lg, gap: spacing.md }]}
+      >
+        {left()}
       </ScrollView>
 
       <View
@@ -214,7 +282,7 @@ function OrderView({ order, onFinish }: OrderViewProps) {
             >
               {t('till.order.title')}
             </Text>
-            <StatusChip status={status} />
+            <StatusChip status={orderStatus[kind]} />
           </View>
           {order.items.map((line) => {
             const name = line.name[language];
@@ -258,7 +326,10 @@ function OrderView({ order, onFinish }: OrderViewProps) {
               ))}
             </View>
           )}
-          {!expired && (
+          {/* Only while the order is open: while paying, somebody's money is on the way (the
+              top bar's "New order" stays as the way out of a payment that hangs for minutes);
+              paid and expired have their own "New order" on the left. */}
+          {kind === 'open' && (
             <>
               <Button variant="outlined" label={t('till.order.cancel')} onPress={onFinish} />
               {/* Visible, not only an accessibility hint: every cashier should know that the
@@ -269,6 +340,102 @@ function OrderView({ order, onFinish }: OrderViewProps) {
             </>
           )}
         </View>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Above the QR code after a declined payment: the order is free again and the customer can
+ * pay once more (with another card, after topping up). Icon + words + colour, like a status.
+ * A polite live region on Android and an announcement on iOS, once, when it appears.
+ */
+function DeclinedNotice() {
+  const { t } = useTranslation();
+  const { colors, spacing, type } = useTheme();
+  const text = t('till.order.declined');
+  useAnnounceOnIos(text);
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      style={[
+        styles.notice,
+        { backgroundColor: colors.errorContainer, padding: spacing.md, gap: spacing.sm },
+      ]}
+    >
+      <MaterialIcons
+        name="cancel"
+        size={24}
+        color={colors.onErrorContainer}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
+      <Text style={[type.bodyLarge, styles.noticeText, { color: colors.onErrorContainer }]}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * While a payment is being checked. The QR code is gone on purpose: a second customer must not
+ * scan an order someone is already paying. No countdown either: a pending payment holds the
+ * order, so it cannot run out while this shows. A spinner without a percentage, because the
+ * server gives no progress; usually a few seconds, sometimes minutes.
+ */
+function PayingPanel() {
+  const { t } = useTranslation();
+  const { colors, spacing, type } = useTheme();
+  const title = t('till.order.paying');
+  const hint = t('till.order.payingHint');
+  useAnnounceOnIos(title);
+  return (
+    <View style={[styles.panel, { gap: spacing.lg }]}>
+      <ActivityIndicator size="large" color={colors.primary} />
+      {/* One element, a polite live region: TalkBack reads it once when it appears. */}
+      <View accessible accessibilityLiveRegion="polite" style={[styles.panel, { gap: spacing.sm }]}>
+        <Text
+          accessibilityRole="header"
+          style={[type.headlineSmall, styles.centered, { color: colors.onSurface }]}
+        >
+          {title}
+        </Text>
+        <Text style={[type.bodyLarge, styles.centered, { color: colors.onSurfaceVariant }]}>
+          {hint}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** The order is paid: the success panel and the way on to the next order. */
+function PaidPanel({ onFinish }: { onFinish: () => void }) {
+  const { t } = useTranslation();
+  const { colors, spacing, type } = useTheme();
+  const title = t('till.order.paid');
+  useAnnounceOnIos(title);
+  return (
+    <View style={[styles.panel, { gap: spacing.lg }]}>
+      <MaterialIcons
+        name="check-circle"
+        size={72}
+        color={colors.success}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
+      <View accessible accessibilityLiveRegion="polite" style={[styles.panel, { gap: spacing.sm }]}>
+        <Text
+          accessibilityRole="header"
+          style={[type.displaySmall, styles.centered, { color: colors.success }]}
+        >
+          {title}
+        </Text>
+        <Text style={[type.bodyLarge, styles.centered, { color: colors.onSurfaceVariant }]}>
+          {t('till.order.paidHint')}
+        </Text>
+      </View>
+      <View style={styles.retry}>
+        <Button label={t('till.order.newOrder')} onPress={onFinish} />
       </View>
     </View>
   );
@@ -293,4 +460,8 @@ const styles = StyleSheet.create({
   footer: { borderTopWidth: 1 },
   total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   amount: { fontVariant: ['tabular-nums'] },
+  notice: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', borderRadius: 12 },
+  noticeText: { flex: 1 },
+  panel: { alignItems: 'center', maxWidth: 480 },
+  centered: { textAlign: 'center' },
 });
