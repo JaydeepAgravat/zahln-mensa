@@ -16,6 +16,15 @@ import {
 } from '@mensa/domain';
 import { moneyLocaleFor, pickLanguage, useTranslation } from '@mensa/i18n';
 import { orderStatus, paymentStatus } from '@mensa/tokens';
+import {
+  Button,
+  Chip,
+  StatusChip,
+  useAnnounceOnIos,
+  useFocusOnChange,
+  useTheme,
+  type KnownStatus,
+} from '@mensa/ui';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import {
@@ -33,11 +42,7 @@ import {
   itemAccessibilityLabel,
   priceAccessibilityLabel,
 } from '@/a11y/labels';
-import { useAnnounceOnIos } from '@/a11y/useAnnounce';
-import { useFocusOnChange } from '@/a11y/useFocusOnChange';
 import { api } from '@/api';
-import { Button } from '@/components/Button';
-import { Chip, StatusChip, type KnownStatus } from '@/components/StatusChip';
 import { config } from '@/config';
 import { configGate } from '@/pay/configGate';
 import { canStartPaying, countdownPhase, formatCountdown } from '@/pay/countdown';
@@ -46,7 +51,6 @@ import { usePayIntent } from '@/pay/usePayIntent';
 import { useServerCountdown } from '@/pay/useServerCountdown';
 import { useServerNow } from '@/pay/useServerNow';
 import { parseOrderCode } from '@/scan/orderCode';
-import { useTheme } from '@/theme';
 
 export default function Pay() {
   const { t } = useTranslation();

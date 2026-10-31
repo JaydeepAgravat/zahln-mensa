@@ -16,7 +16,7 @@ import {
 } from '@mensa/tokens';
 import type { ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme';
+import { useTheme } from '../theme';
 
 /** Any MaterialIcons glyph name; TypeScript rejects a misspelt one. */
 type IconName = ComponentProps<typeof MaterialIcons>['name'];

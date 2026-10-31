@@ -9,7 +9,7 @@
 // One slot, one JSON value under the key `payIntent`: the app only ever has one payment open.
 // Plain TypeScript with no React Native import, so Vitest tests it in Node.
 import { cents, type PersistedPayIntent } from '@mensa/domain';
-import type { KeyValueStorage } from './keyValue';
+import type { KeyValueStorage } from '@mensa/ui/storage';
 
 /** The storage key of the open pay intent. */
 export const INTENT_KEY = 'payIntent';

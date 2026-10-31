@@ -6,6 +6,7 @@
 // if the phone has one (src/history/banner.ts).
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { pickLanguage, useTranslation } from '@mensa/i18n';
+import { Button, StateMessage, useTheme } from '@mensa/ui';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -21,8 +22,6 @@ import {
   type ListRenderItem,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/Button';
-import { StateMessage } from '@/components/StateMessage';
 import { formatDateTime } from '@/format/dateTime';
 import { serverClock } from '@/api';
 import { bannerFor, unfinishedIntent, type Banner } from '@/history/banner';
@@ -35,7 +34,6 @@ import { resumeTarget } from '@/pay/resume';
 import { buildPayHref } from '@/scan/orderCode';
 import { useSession } from '@/session/useSession';
 import { intentStore } from '@/storage/appStorage';
-import { useTheme } from '@/theme';
 
 export default function History() {
   const { t } = useTranslation();

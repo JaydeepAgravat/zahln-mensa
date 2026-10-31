@@ -2,14 +2,14 @@
 // signed in, starts a payment (Scan QR code) and opens the payments made so far (History).
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useTranslation } from '@mensa/i18n';
+import { Button, LanguageSwitch, useTheme } from '@mensa/ui';
+import { saveLanguage } from '@mensa/ui/storage';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sessionStore } from '@/api';
-import { Button } from '@/components/Button';
-import { LanguageSwitch } from '@/components/LanguageSwitch';
 import { useSession } from '@/session/useSession';
-import { useTheme } from '@/theme';
+import { keyValueStorage } from '@/storage/appStorage';
 
 export default function Home() {
   const { t } = useTranslation();
@@ -43,7 +43,9 @@ export default function Home() {
           {t('session.role', { role: t(`role.${user.role}`) })}
         </Text>
       </View>
-      <LanguageSwitch />
+      {/* Saved in the encrypted MMKV file, so the next start uses it too (applied in
+          app/_layout.tsx once the storage is open). */}
+      <LanguageSwitch onChange={(language) => saveLanguage(keyValueStorage(), language)} />
       <View style={{ alignSelf: 'stretch', paddingHorizontal: spacing.lg, gap: spacing.md }}>
         {/* push: Back from the scanner returns here. */}
         <Button label={t('home.scan')} onPress={() => router.push('/scan')} />

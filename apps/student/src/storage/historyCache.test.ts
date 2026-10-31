@@ -1,8 +1,8 @@
 import { cents } from '@mensa/domain';
+import { memoryKeyValue } from '@mensa/ui/storage';
 import { describe, expect, it } from 'vitest';
 import type { HistoryPage } from '../history/pages';
 import { HISTORY_KEY, mmkvHistoryCache, parseCachedHistory } from './historyCache';
-import { memoryKeyValue } from './keyValue';
 
 const page: HistoryPage = {
   items: [

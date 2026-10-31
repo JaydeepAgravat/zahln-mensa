@@ -1,6 +1,7 @@
-// Moves the screen reader's focus to a view (the result heading on the pay screen) whenever
-// `key` changes. A blind student then hears "Paid" at once, instead of the focus staying on the
-// Pay button that is no longer there and having to swipe around to find the answer.
+// Moves the screen reader's focus to a view (e.g. the result heading on the student's pay
+// screen) whenever `key` changes. A blind student then hears "Paid" at once, instead of the
+// focus staying on the Pay button that is no longer there and having to swipe around to find
+// the answer.
 import { useEffect, type ComponentRef, type RefObject } from 'react';
 import { AccessibilityInfo, type View } from 'react-native';
 

@@ -6,10 +6,10 @@
 // If SecureStore cannot be used (it happens on some broken Keystores), the app still runs,
 // but with storage in memory only: paying works, only "resume after a kill" and the saved
 // language are lost for this run. Refusing to start would be worse for the student at the till.
+import { memoryKeyValue, type KeyValueStorage } from '@mensa/ui/storage';
 import type { MMKV } from 'react-native-mmkv';
 import { mmkvHistoryCache, type HistoryCache } from './historyCache';
 import { mmkvIntentStore, type IntentStore } from './intentStore';
-import { memoryKeyValue, type KeyValueStorage } from './keyValue';
 import { openEncryptedMmkv } from './mmkv';
 
 let mmkv: MMKV | null = null;

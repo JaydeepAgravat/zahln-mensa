@@ -5,6 +5,7 @@
 // No <I18nextProvider> needed: createI18n registers the instance with react-i18next.
 import { applySavedLanguage } from '@/i18n';
 import { useTranslation } from '@mensa/i18n';
+import { ThemeProvider, useTheme } from '@mensa/ui';
 import { focusManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack, useRootNavigationState, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -16,7 +17,6 @@ import { resumeTarget } from '@/pay/resume';
 import { buildPayHref } from '@/scan/orderCode';
 import { useSession } from '@/session/useSession';
 import { intentStore, mmkvInstance, prepareStorage } from '@/storage/appStorage';
-import { ThemeProvider, useTheme } from '@/theme';
 
 // One cache for the whole app, created once (outside render, so a re-render keeps it).
 // retry: false because @mensa/api already retries safe requests with backoff; a second retry

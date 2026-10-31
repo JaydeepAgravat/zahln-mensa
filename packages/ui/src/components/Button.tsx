@@ -2,7 +2,7 @@
 // At least 48 dp high (the minimum touch target on Android; iOS asks for 44 pt), pill-shaped.
 // minHeight, not height: with large text the label wraps onto a second line and the button grows.
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { useTheme } from '@/theme';
+import { useTheme } from '../theme';
 
 interface ButtonProps {
   label: string;

@@ -1,4 +1,4 @@
-// The language the student chose with the in-app switch, kept across restarts (MMKV key
+// The language chosen with the in-app switch, kept across restarts (MMKV key
 // `language`). Without a saved choice the app follows the device language (createI18n).
 // Plain TypeScript on the KeyValueStorage slice, so Vitest tests it in Node.
 import { languages, type Language } from '@mensa/i18n';

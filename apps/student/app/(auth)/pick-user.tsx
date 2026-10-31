@@ -2,14 +2,13 @@
 // "(auth)" is a route group: the folder name groups the file but is not part of the URL
 // (this screen is "/pick-user"). The guard in app/_layout.tsx decides when it is shown.
 import { useTranslation } from '@mensa/i18n';
+import { Button, useTheme } from '@mensa/ui';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { sessionStore } from '@/api';
-import { Button } from '@/components/Button';
 import { describeSignInFailure, type SignInError } from '@/session/signInError';
 import { SEEDED_USERS, type SeededUser } from '@/session/store';
-import { useTheme } from '@/theme';
 
 export default function PickUser() {
   const { t } = useTranslation();

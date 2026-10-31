@@ -1,0 +1,21 @@
+{
+  // Our strict rules only. Not "expo/tsconfig.base": this package must not depend on `expo`
+  // just to borrow a tsconfig, so the few settings React Native code needs are set here.
+  "extends": "@mensa/config/tsconfig.base.json",
+  "compilerOptions": {
+    // .tsx files compile to React 17+'s automatic runtime (`react/jsx-runtime`), so a component
+    // file needs no `import React`. The same setting Expo's base gives the apps.
+    "jsx": "react-jsx",
+    // Resolve a package's "exports" with the "react-native" condition first, as Metro does in
+    // the apps, so tsc sees the same files the bundle will contain.
+    "customConditions": ["react-native"],
+    // No global type packages (no @types/node, no DOM lib): the components run inside React
+    // Native. Timers and the other RN globals come from react-native's own types, which
+    // reference its globals.d.ts as soon as a file imports 'react-native'.
+    "types": [],
+    // Let tsc (and ESLint's type-aware rules) read eslint.config.js too.
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": ["src", "eslint.config.js"]
+}

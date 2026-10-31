@@ -4,12 +4,11 @@
 import { formatCents } from '@mensa/domain';
 import { moneyLocaleFor, useTranslation, type Language } from '@mensa/i18n';
 import { paymentStatus } from '@mensa/tokens';
+import { StatusChip, useTheme } from '@mensa/ui';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { rowAccessibilityLabel } from '@/a11y/labels';
-import { StatusChip } from '@/components/StatusChip';
 import { formatDateTime } from '@/format/dateTime';
-import { useTheme } from '@/theme';
 import type { HistoryRow } from './pages';
 
 /**

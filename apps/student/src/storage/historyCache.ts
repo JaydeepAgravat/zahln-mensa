@@ -9,8 +9,8 @@
 // Plain TypeScript on the KeyValueStorage slice, so Vitest tests it in Node.
 import type { PaymentStatus } from '@mensa/api';
 import { cents } from '@mensa/domain';
+import type { KeyValueStorage } from '@mensa/ui/storage';
 import type { HistoryPage, HistoryRow } from '../history/pages';
-import type { KeyValueStorage } from './keyValue';
 
 /** The storage key of the cached first page. */
 export const HISTORY_KEY = 'history.firstPage';

@@ -19,6 +19,7 @@
     "@mensa/domain": "workspace:*",
     "@mensa/i18n": "workspace:*",
     "@mensa/tokens": "workspace:*",
+    "@mensa/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "expo": "catalog:",
     "expo-camera": "catalog:",

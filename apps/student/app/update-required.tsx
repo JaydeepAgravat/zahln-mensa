@@ -4,14 +4,13 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { configQuery } from '@mensa/api';
 import { useTranslation } from '@mensa/i18n';
+import { Button, useTheme } from '@mensa/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '@/api';
-import { Button } from '@/components/Button';
 import { config } from '@/config';
-import { useTheme } from '@/theme';
 
 export default function UpdateRequired() {
   const { t } = useTranslation();

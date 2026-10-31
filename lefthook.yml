@@ -65,6 +65,13 @@ pre-commit:
       run: pnpm exec eslint --fix {staged_files}
       stage_fixed: true
 
+    - name: eslint (@mensa/ui)
+      # Same as above, for packages/ui.
+      root: packages/ui/
+      glob: '*.{ts,tsx,js,mjs,cjs}'
+      run: pnpm exec eslint --fix {staged_files}
+      stage_fixed: true
+
     - name: eslint (@mensa/student)
       # Same as above, for apps/student.
       root: apps/student/

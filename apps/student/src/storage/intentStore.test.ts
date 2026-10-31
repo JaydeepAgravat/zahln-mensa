@@ -1,7 +1,7 @@
 import { cents, type PersistedPayIntent } from '@mensa/domain';
+import { memoryKeyValue } from '@mensa/ui/storage';
 import { describe, expect, it } from 'vitest';
 import { INTENT_KEY, memoryIntentStore, mmkvIntentStore, parseSavedIntent } from './intentStore';
-import { memoryKeyValue } from './keyValue';
 
 const intent: PersistedPayIntent = {
   key: '6f1c2b3a-0000-4000-8000-000000000001',

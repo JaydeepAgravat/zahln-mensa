@@ -3,7 +3,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useTheme } from '@/theme';
+import { useTheme } from '../theme';
 
 interface StateMessageProps {
   icon: ComponentProps<typeof MaterialIcons>['name'];

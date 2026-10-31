@@ -10,6 +10,7 @@ import {
   type BarcodeScanningResult,
 } from 'expo-camera';
 import { useTranslation } from '@mensa/i18n';
+import { Button, useTheme } from '@mensa/ui';
 import { Stack, useIsFocused, useRouter } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -25,9 +26,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/Button';
 import { buildPayHref, parseOrderCode } from '@/scan/orderCode';
-import { useTheme } from '@/theme';
 
 // How long "This is not a Mensa code" stays after a wrong code. The camera reports the same
 // code many times a second; the notice is shown once and not re-rendered for every frame.
