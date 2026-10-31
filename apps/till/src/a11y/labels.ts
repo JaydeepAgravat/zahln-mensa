@@ -1,0 +1,47 @@
+// What a screen reader says for the till's rows and blocks where the visible text alone reads
+// badly: a menu row is a name and three prices in columns (read one by one they lose their
+// column headers), a basket line is a name and a bare number, the totals are three amounts.
+// Pure (no React Native), so Vitest checks the exact sentences in both languages.
+//
+// The amounts are formatted exactly as on screen (formatCents): the speech engine reads
+// "1,10 €" / "€1.10" as money in the voice's language by itself.
+import type { MenuItem } from '@mensa/api';
+import { cents, formatCents } from '@mensa/domain';
+import { moneyLocaleFor, type Language, type useTranslation } from '@mensa/i18n';
+import type { Totals } from '../menu/basket';
+import { itemName } from '../menu/mensa';
+
+/** The app's typed t(): the screens pass the one from useTranslation(), tests a real instance's. */
+export type Translate = ReturnType<typeof useTranslation>['t'];
+
+/** The three price groups, in the order of the menu's columns and the totals. */
+export const PRICE_GROUPS = ['student', 'staff', 'guest'] as const;
+export type PriceGroupKey = (typeof PRICE_GROUPS)[number];
+
+/** "Studierende 1,10 €, Bedienstete 1,40 €, Gäste 1,70 €": each group named with its amount. */
+function pricesSentence(
+  amounts: Record<PriceGroupKey, number>,
+  t: Translate,
+  language: Language,
+): string {
+  const locale = moneyLocaleFor(language);
+  return PRICE_GROUPS.map((group) =>
+    t('till.menu.priceA11y', {
+      group: t(`priceGroup.${group}`),
+      amount: formatCents(cents(amounts[group]), locale),
+    }),
+  ).join(', ');
+}
+
+/** "Coffee, Student €1.10, Staff €1.40, Guest €1.70, add": one menu row as one sentence. */
+export function menuRowLabel(item: MenuItem, t: Translate, language: Language): string {
+  return t('till.menu.rowA11y', {
+    name: itemName(item, language),
+    prices: pricesSentence(item.prices, t, language),
+  });
+}
+
+/** "Total: Student €4.70, Staff €7.00, Guest €9.00". */
+export function totalsLabel(sums: Totals, t: Translate, language: Language): string {
+  return t('till.totals.a11y', { prices: pricesSentence(sums, t, language) });
+}

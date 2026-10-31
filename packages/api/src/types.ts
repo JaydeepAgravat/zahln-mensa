@@ -35,6 +35,14 @@ export type Session = Schemas['Session'];
 export type User = Schemas['User'];
 /** A mensa with its tills and menu. */
 export type Mensa = Schemas['Mensa'];
+/** One dish or drink on a mensa's menu, with its name in both languages and three prices. */
+export type MenuItem = Schemas['MenuItem'];
+/** A text the server sends in German and English: `{ de, en }`. The app picks one. */
+export type LocalizedText = Schemas['LocalizedText'];
+/** One price (or total) per price group, in cents: `{ student, staff, guest }`. */
+export type Prices = Schemas['Prices'];
+/** One till of a mensa: `{ id, name }`. */
+export type Till = Schemas['Till'];
 /** The finance dashboard's totals for one day. */
 export type DailyTotals = Schemas['DailyTotals'];
 /** GET /config: minimum app version and the payments kill switch. */

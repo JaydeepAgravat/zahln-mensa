@@ -4,7 +4,47 @@
   },
   "till": {
     "name": "Mensa Till",
-    "tagline": "Ring up an order and show its QR code."
+    "restoring": "Signing in the till…",
+    "login": {
+      "title": "Which till is this?",
+      "subtitle": "Choose this till's cashier account on ZAHLN's test server.",
+      "till": "Till {{number}}",
+      "cashierA11y": "{{mensa}}, till {{number}}",
+      "signingIn": "Signing in…",
+      "error": {
+        "wrongCredentials": "Wrong username or password.",
+        "offline": "No connection. Check the network and try again.",
+        "problem": "Sign-in failed ({{code}})."
+      }
+    },
+    "menu": {
+      "title": "Menu",
+      "dish": "Dish",
+      "priceA11y": "{{group}} {{amount}}",
+      "rowA11y": "{{name}}, {{prices}}, add",
+      "rowHint": "Adds one to the order.",
+      "loading": "Loading the menu…",
+      "loadFailed": "Couldn't load the menu",
+      "loadFailedHint": "Check the connection and try again.",
+      "notSetUp": "This account has no till",
+      "notSetUpHint": "Sign out and choose a cashier account."
+    },
+    "basket": {
+      "title": "Order",
+      "empty": "Nothing yet. Tap a dish to add it.",
+      "lineA11y": "{{name}}, quantity {{quantity}}",
+      "less": "One less {{name}}",
+      "removeHint": "Removes it from the order.",
+      "more": "One more {{name}}",
+      "full": "An order holds at most {{lines}} different items, {{quantity}} of each."
+    },
+    "totals": {
+      "title": "Total",
+      "a11y": "Total: {{prices}}",
+      "hint": "Each customer pays the price of their group."
+    },
+    "ringUp": "Ring up",
+    "clear": "Clear"
   },
   "home": {
     "tagline": "Pay for your meal with a QR code.",
@@ -200,5 +240,10 @@
     "guest": "Guest",
     "cashier": "Cashier",
     "finance": "Finance"
+  },
+  "priceGroup": {
+    "student": "Student",
+    "staff": "Staff",
+    "guest": "Guest"
   }
 }

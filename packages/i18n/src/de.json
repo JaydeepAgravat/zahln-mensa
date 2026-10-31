@@ -4,7 +4,47 @@
   },
   "till": {
     "name": "Mensa Kasse",
-    "tagline": "Bestellung erfassen und QR-Code anzeigen."
+    "restoring": "Kasse wird angemeldet …",
+    "login": {
+      "title": "Welche Kasse ist das?",
+      "subtitle": "Das Kassenkonto dieser Kasse auf dem ZAHLN-Testserver auswählen.",
+      "till": "Kasse {{number}}",
+      "cashierA11y": "{{mensa}}, Kasse {{number}}",
+      "signingIn": "Anmeldung läuft …",
+      "error": {
+        "wrongCredentials": "Benutzername oder Passwort stimmt nicht.",
+        "offline": "Keine Verbindung. Netzwerk prüfen und erneut versuchen.",
+        "problem": "Anmeldung fehlgeschlagen ({{code}})."
+      }
+    },
+    "menu": {
+      "title": "Speisekarte",
+      "dish": "Gericht",
+      "priceA11y": "{{group}} {{amount}}",
+      "rowA11y": "{{name}}, {{prices}}, hinzufügen",
+      "rowHint": "Fügt eins zur Bestellung hinzu.",
+      "loading": "Speisekarte wird geladen …",
+      "loadFailed": "Speisekarte konnte nicht geladen werden",
+      "loadFailedHint": "Verbindung prüfen und erneut versuchen.",
+      "notSetUp": "Diesem Konto ist keine Kasse zugeordnet",
+      "notSetUpHint": "Abmelden und ein Kassenkonto wählen."
+    },
+    "basket": {
+      "title": "Bestellung",
+      "empty": "Noch leer. Gericht antippen, um es hinzuzufügen.",
+      "lineA11y": "{{name}}, Menge {{quantity}}",
+      "less": "{{name}}: eins weniger",
+      "removeHint": "Entfernt die Position aus der Bestellung.",
+      "more": "{{name}}: eins mehr",
+      "full": "Eine Bestellung hat höchstens {{lines}} verschiedene Positionen, je {{quantity}} Stück."
+    },
+    "totals": {
+      "title": "Summe",
+      "a11y": "Summe: {{prices}}",
+      "hint": "Jede Person zahlt den Preis ihrer Gruppe."
+    },
+    "ringUp": "Kassieren",
+    "clear": "Leeren"
   },
   "home": {
     "tagline": "Zahle dein Essen mit einem QR-Code.",
@@ -200,5 +240,10 @@
     "guest": "Gast",
     "cashier": "Kassierer:in",
     "finance": "Finanzen"
+  },
+  "priceGroup": {
+    "student": "Studierende",
+    "staff": "Bedienstete",
+    "guest": "Gäste"
   }
 }
