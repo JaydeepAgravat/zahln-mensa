@@ -2,6 +2,10 @@
   "app": {
     "name": "Mensa"
   },
+  "till": {
+    "name": "Mensa Till",
+    "tagline": "Ring up an order and show its QR code."
+  },
   "home": {
     "tagline": "Pay for your meal with a QR code.",
     "scan": "Scan QR code",

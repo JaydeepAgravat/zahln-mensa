@@ -32,6 +32,17 @@ Fault switch (dev builds only), from `apps/student`: `EXPO_PUBLIC_FAULTS="loseAf
 
 Preview APK: built with EAS (`eas build -p android --profile preview`). iOS: simulator builds only.
 
+### Till app
+
+The till runs on a tablet in landscape (Android tablet, iPad simulator) and in the browser.
+
+```sh
+pnpm --filter @mensa/till android        # build and start the dev client on an Android tablet (expo run:android)
+pnpm --filter @mensa/till ios            # the same on the iPad simulator (expo run:ios)
+pnpm --filter @mensa/till web            # Metro for the browser: open http://localhost:8081
+pnpm --filter @mensa/till build:web      # static web build into apps/till/dist (expo export --platform web)
+```
+
 ## CI
 
 Every push to any branch and every pull request runs `.github/workflows/ci.yml` on GitHub Actions: it installs the locked dependencies with `pnpm install --frozen-lockfile`, then runs `pnpm format:check` and `pnpm check` (typecheck, lint and test in every package through Turborepo). These are the same commands you run locally before a commit, so a green local run means a green CI run.

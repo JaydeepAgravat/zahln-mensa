@@ -2,6 +2,10 @@
   "app": {
     "name": "Mensa"
   },
+  "till": {
+    "name": "Mensa Kasse",
+    "tagline": "Bestellung erfassen und QR-Code anzeigen."
+  },
   "home": {
     "tagline": "Zahle dein Essen mit einem QR-Code.",
     "scan": "QR-Code scannen",
