@@ -41,6 +41,7 @@ pnpm --filter @mensa/till android        # build and start the dev client on an 
 pnpm --filter @mensa/till ios            # the same on the iPad simulator (expo run:ios)
 pnpm --filter @mensa/till web            # Metro for the browser: open http://localhost:8081
 pnpm --filter @mensa/till build:web      # static web build into apps/till/dist (expo export --platform web)
+pnpm --filter @mensa/till dev:rozenite   # Metro with the Rozenite DevTools panels (Android and iOS only)
 ```
 
 ## CI

@@ -8,7 +8,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { prepareStorage } from '@/storage/appStorage';
+import { useDevtools } from '@/devtools/useDevtools';
+import { mmkvInstance, prepareStorage } from '@/storage/appStorage';
 
 // The storage gate, in its simplest form: the till's MMKV has no key to fetch first, so opening
 // it is synchronous. Done here, when this file loads and before the first render, so the saved
@@ -25,6 +26,9 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  // Rozenite's DevTools panels in a `dev:rozenite` session on Android or iOS; does nothing
+  // otherwise (and never on the web).
+  useDevtools(queryClient, mmkvInstance());
   // A till must never dim or lock between two customers: the cashier would have to unlock it
   // with a queue waiting, and an order's QR code would vanish while a student is scanning it.
   // Held while the root layout is mounted, i.e. as long as the app is open in the foreground.
