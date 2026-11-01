@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from './client';
 import { createFaultMiddleware, createFaultSettings, type FaultOptions } from './faults';
+import { matchesTarget, type FaultTarget } from './faultSpec';
 import { createFakeFetch, json, problem } from './testing/fakeFetch';
 import type { AppConfig, Order } from './types';
 
@@ -223,6 +224,81 @@ describe('fault middleware', () => {
     expect(fake.requests[0]?.url).toBe('https://other.test/config');
   });
 
+  // Added 1 Nov (U1): the combinations and edges the tests above do not reach.
+
+  it('drop once: the first call times out unsent, the next one goes through', async () => {
+    vi.useFakeTimers();
+    const { fake, faults, getConfig } = setup([json(200, config)]);
+    faults.drop = 'once';
+    const first = getConfig();
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await first).toEqual({ ok: false, failure: { kind: 'timeout' } });
+    expect(faults.drop).toBe('off');
+    expect(await getConfig()).toMatchObject({ ok: true, data: config });
+    expect(fake.requests).toHaveLength(1);
+  });
+
+  it('latencyMs + a once fault: waits first, then the fault fires, and the wait stays on', async () => {
+    const waits: number[] = [];
+    const { fake, faults, getConfig } = setup([json(200, config)], {
+      sleep: (ms) => {
+        waits.push(ms);
+        return Promise.resolve();
+      },
+    });
+    faults.latencyMs = 1500;
+    faults.failBefore = 'once';
+    expect(await getConfig()).toMatchObject({ ok: false, failure: { problem: { status: 503 } } });
+    expect(waits).toEqual([1500]);
+    // The second call waits again (latency is not a once fault) and is sent for real.
+    expect(await getConfig()).toMatchObject({ ok: true });
+    expect(waits).toEqual([1500, 1500]);
+    expect(fake.requests).toHaveLength(1);
+  });
+
+  it('checks expireSession, then failBefore, then drop: one once fault per request', async () => {
+    vi.useFakeTimers();
+    const { fake, faults, getConfig } = setup([json(200, config)]);
+    faults.expireSession = 'once';
+    faults.failBefore = 'once';
+    faults.drop = 'once';
+
+    expect(await getConfig()).toMatchObject({ failure: { problem: { status: 401 } } });
+    // Only the fault that fired switched off; the later ones are still armed.
+    expect(faults).toMatchObject({ expireSession: 'off', failBefore: 'once', drop: 'once' });
+
+    expect(await getConfig()).toMatchObject({ failure: { problem: { status: 503 } } });
+    expect(faults).toMatchObject({ failBefore: 'off', drop: 'once' });
+
+    const third = getConfig();
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(await third).toEqual({ ok: false, failure: { kind: 'timeout' } });
+
+    expect(await getConfig()).toMatchObject({ ok: true });
+    expect(fake.requests).toHaveLength(1);
+  });
+
+  it('staleRead: leaves an error answer alone, even with a version, and stays armed', async () => {
+    const { faults, getOrder } = setup([json(409, order)]);
+    faults.staleRead = 'once';
+    expect(await getOrder()).toMatchObject({ ok: false, failure: { kind: 'http' } });
+    expect(faults.staleRead).toBe('once');
+  });
+
+  it('duplicate: a refusal (4xx) is a decision, so the same-key retry gets it replayed', async () => {
+    const { fake, faults, pay } = setup([problem(409, 'order_not_payable', false)]);
+    faults.duplicate = 'always';
+    expect(await pay('key-1')).toMatchObject({
+      ok: false,
+      failure: { problem: { status: 409, code: 'order_not_payable' } },
+    });
+    expect(await pay('key-1')).toMatchObject({
+      ok: false,
+      failure: { problem: { status: 409, code: 'order_not_payable' } },
+    });
+    expect(fake.requests).toHaveLength(1);
+  });
+
   it('duplicate: a real 5xx is not remembered, so the same-key retry reaches the server', async () => {
     const first = { id: 'pay_1', status: 'pending' };
     const { fake, faults, pay } = setup([problem(503, 'unavailable', true), json(201, first)]);
@@ -233,4 +309,44 @@ describe('fault middleware', () => {
     expect(await pay('key-1')).toMatchObject({ ok: true, data: first, replayed: true });
     expect(fake.requests).toHaveLength(2);
   });
+
+  it('expireSession always: one re-login, then the client gives up with the 401', async () => {
+    let logins = 0;
+    const { fake, faults, getConfig } = setup([], {
+      onSessionExpired: () => {
+        logins += 1;
+        return Promise.resolve(true);
+      },
+    });
+    faults.expireSession = 'always';
+    expect(await getConfig()).toMatchObject({
+      ok: false,
+      failure: { kind: 'http', problem: { status: 401, code: 'session_expired' } },
+    });
+    // call.ts logs in once per call; the replay's 401 is returned, no loop.
+    expect(logins).toBe(1);
+    expect(fake.requests).toHaveLength(0);
+  });
+
+  // The regexes in faultSpec.test.ts run on hand-written URLs; these run on the URLs the real
+  // client builds, so a change in how openapi-fetch writes them would show up here.
+  it.each<[FaultTarget, boolean, boolean]>([
+    // target, GET /orders/ord_1 touched, POST /orders/ord_1/payments touched
+    ['orderRead', true, false],
+    ['pay', false, true],
+    ['all', true, true],
+  ])(
+    'match with matchesTarget(%s) on the URLs the client builds',
+    async (target, read, payTouched) => {
+      // Each request gets the answer that fits it, whichever of the two is sent.
+      const reply = (request: Request) =>
+        request.method === 'GET' ? json(200, order) : json(201, { id: 'pay_1' });
+      const { faults, getOrder, pay } = setup([reply, reply], {
+        match: (request) => matchesTarget(target, request.method, request.url),
+      });
+      faults.failBefore = 'always';
+      expect((await getOrder()).ok).toBe(!read);
+      expect((await pay('key-1')).ok).toBe(!payTouched);
+    },
+  );
 });
