@@ -51,6 +51,7 @@ import { configGate } from '@/pay/configGate';
 import { canStartPaying, countdownPhase } from '@/pay/countdown';
 import { checkingView, toScreenState, type PayButton } from '@/pay/screenState';
 import { usePayIntent } from '@/pay/usePayIntent';
+import { usePayMarks } from '@/perf/usePayMarks';
 import { parseOrderCode } from '@/scan/orderCode';
 
 export default function Pay() {
@@ -92,6 +93,8 @@ function PayFlow({ orderId }: { orderId: string }) {
     { gate: configGate(appConfig.data, config.appVersion), failed: appConfig.isError },
   );
   const amountText = useAmountText();
+  // Perf: pay:review (first review of this order) and pay:result (first result after a confirm).
+  usePayMarks(orderId, screen.kind);
 
   // While the payment is out, Back (header arrow, Android back button, iOS swipe) must not
   // drop the flow silently. We ask first. Leaving is allowed: the intent stays on disk, so the

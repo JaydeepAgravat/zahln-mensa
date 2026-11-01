@@ -38,6 +38,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useReducer, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { api, serverClock, sessionStore } from '@/api';
+import { mark } from '@/perf/marks';
 import { useSession } from '@/session/useSession';
 import { intentStore } from '@/storage/appStorage';
 import { actionKey, authOutcome, orderPollMs, resultHaptic, storeUpdate } from './effects';
@@ -238,6 +239,13 @@ export function usePayIntent(orderId: string) {
       // that goes with the replay is the order query above.
       case 'postPayment':
       case 'replayAndPollOrder':
+        // Perf: the student confirmed and the reducer accepted it (SUBMIT took authenticating
+        // to submitting, which asks for postPayment, attempt 1); the POST goes out next. Not
+        // in submit(): the reducer may refuse a SUBMIT. A retry (attempt > 1) or a resumed
+        // replay (replayAndPollOrder, which also starts at attempt 1) is not a new confirm.
+        if (action.kind === 'postPayment' && action.attempt === 1) {
+          mark('pay:confirm', action.intent.orderId);
+        }
         void sendPayment(action.intent, action.attempt, signal);
         return;
       case 'leave':

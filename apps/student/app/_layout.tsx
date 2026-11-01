@@ -14,9 +14,13 @@ import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-nativ
 import { sessionStore } from '@/api';
 import { useDevtools } from '@/devtools/useDevtools';
 import { resumeTarget } from '@/pay/resume';
+import { mark, measureStartup } from '@/perf/marks';
 import { buildPayHref } from '@/scan/orderCode';
 import { useSession } from '@/session/useSession';
 import { intentStore, mmkvInstance, prepareStorage } from '@/storage/appStorage';
+
+// Perf: the first JS run. The imports above have run; nothing has rendered yet.
+mark('app:js-start');
 
 // One cache for the whole app, created once (outside render, so a re-render keeps it).
 // retry: false because @mensa/api already retries safe requests with backoff; a second retry
@@ -119,11 +123,13 @@ function ThemedStack({ storageReady }: { storageReady: boolean }) {
   const session = useSession();
   useResumeUnfinishedPayment(session.status === 'signedIn' ? session.username : null, storageReady);
   useForgetDataOnSignOut(session.status === 'signedOut');
+  const ready = session.status !== 'restoring' && storageReady;
+  useAppReadyMark(ready);
 
   // Until restore() has decided and the storage is open, neither screen is right: showing
   // pick-user for a moment and then jumping to home would look like a glitch, and the pay
   // screen must be able to read the stored intent from its first render.
-  if (session.status === 'restoring' || !storageReady) return <Restoring />;
+  if (!ready) return <Restoring />;
 
   const signedIn = session.status === 'signedIn';
   return (
@@ -177,6 +183,23 @@ function ThemedStack({ storageReady }: { storageReady: boolean }) {
       </Stack.Protected>
     </Stack>
   );
+}
+
+// Module level, not a ref: once per JS run, even if the stack were mounted again.
+let appReadyMarked = false;
+
+/**
+ * Perf: `app:ready` when the first real screen replaces Restoring, then the start-up measures
+ * (cold-start, js-start). An effect runs after that screen is committed, so this is the moment
+ * the student can see it.
+ */
+function useAppReadyMark(ready: boolean): void {
+  useEffect(() => {
+    if (!ready || appReadyMarked) return;
+    appReadyMarked = true;
+    mark('app:ready');
+    measureStartup();
+  }, [ready]);
 }
 
 /** The short wait at start while the remembered user is signed in again. */

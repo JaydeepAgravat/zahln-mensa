@@ -8,7 +8,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { pickLanguage, useTranslation } from '@mensa/i18n';
 import { Button, StateMessage, useTheme } from '@mensa/ui';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -31,6 +31,7 @@ import { polledIds, splitPending } from '@/history/pending';
 import { useFreshPendingPolls } from '@/history/useFreshPendingPolls';
 import { useHistory } from '@/history/useHistory';
 import { resumeTarget } from '@/pay/resume';
+import { devMetric } from '@/perf/marks';
 import { buildPayHref } from '@/scan/orderCode';
 import { useSession } from '@/session/useSession';
 import { intentStore } from '@/storage/appStorage';
@@ -104,6 +105,14 @@ function HistoryList({ username }: { username: string }) {
     // FlatList may call this more than once near the end; only one page at a time.
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  // Perf (dev only): how many rows the list holds, each time a page load changes the count.
+  // Keyed on the count, not the data: the polls of a pending payment rewrite the data every
+  // few seconds and would fill the log with the same number.
+  const rowCount = data === undefined ? null : rows.length;
+  useEffect(() => {
+    if (rowCount !== null) devMetric('history:rows', rowCount);
+  }, [rowCount]);
 
   // No rows to show yet: the first read is running, or it failed with nothing cached.
   if (data === undefined) {

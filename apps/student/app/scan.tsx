@@ -26,6 +26,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { mark } from '@/perf/marks';
 import { buildPayHref, parseOrderCode } from '@/scan/orderCode';
 
 // How long "This is not a Mensa code" stays after a wrong code. The camera reports the same
@@ -44,6 +45,8 @@ export default function Scan() {
   // replace, not push: the scan screen leaves the history, so Back on the pay screen goes home
   // instead of to a live camera that would scan the same code again at once.
   function goToPay(orderId: string) {
+    // Perf: a valid code, camera or typed (both lock or validate before they call this).
+    mark('scan:code', orderId);
     router.replace(buildPayHref(orderId));
   }
 
