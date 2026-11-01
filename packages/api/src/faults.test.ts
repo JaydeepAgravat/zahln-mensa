@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApi } from './client';
 import { createFaultMiddleware, createFaultSettings, type FaultOptions } from './faults';
-import { createFakeFetch, json } from './testing/fakeFetch';
+import { createFakeFetch, json, problem } from './testing/fakeFetch';
 import type { AppConfig, Order } from './types';
 
 const BASE = 'https://api.test';
@@ -221,5 +221,16 @@ describe('fault middleware', () => {
     );
     expect(result).toMatchObject({ ok: true });
     expect(fake.requests[0]?.url).toBe('https://other.test/config');
+  });
+
+  it('duplicate: a real 5xx is not remembered, so the same-key retry reaches the server', async () => {
+    const first = { id: 'pay_1', status: 'pending' };
+    const { fake, faults, pay } = setup([problem(503, 'unavailable', true), json(201, first)]);
+    faults.duplicate = 'always';
+    expect(await pay('key-1')).toMatchObject({ ok: false, failure: { problem: { status: 503 } } });
+    expect(await pay('key-1')).toMatchObject({ ok: true, data: first, replayed: false });
+    // From now on the 201 is the stored answer.
+    expect(await pay('key-1')).toMatchObject({ ok: true, data: first, replayed: true });
+    expect(fake.requests).toHaveLength(2);
   });
 });

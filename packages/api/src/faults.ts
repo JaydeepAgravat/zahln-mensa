@@ -111,8 +111,16 @@ export function createFaultMiddleware(faults: FaultSettings, options: FaultOptio
 
       // Remember the REAL answer first, so `duplicate` + `loseAfter` together play the
       // whole story offline: the answer is lost, the same-key retry gets it replayed.
+      // Only a decision (2xx, 4xx) is remembered. The spec says a 503 comes "before anything
+      // happens", and after a 502/504 the server keeps the real result, not the error; so a
+      // stored 5xx would be replayed to every same-key retry, which could then never succeed.
       const key = request.headers.get('Idempotency-Key');
-      if (key !== null && faults.duplicate !== 'off' && !answers.has(key)) {
+      if (
+        key !== null &&
+        faults.duplicate !== 'off' &&
+        response.status < 500 &&
+        !answers.has(key)
+      ) {
         answers.set(key, {
           status: response.status,
           headers: [...response.headers.entries()],
