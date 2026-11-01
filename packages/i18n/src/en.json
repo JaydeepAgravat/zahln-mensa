@@ -408,7 +408,10 @@
   "home": {
     "tagline": "Pay for your meal with a QR code.",
     "scan": "Scan QR code",
-    "history": "History"
+    "history": "History",
+    "updateRequired": "An app update is required to pay.",
+    "paused": "Payments are paused right now",
+    "pausedHint": "Try again in a few minutes. Your history still works."
   },
   "dev": {
     "faults": {

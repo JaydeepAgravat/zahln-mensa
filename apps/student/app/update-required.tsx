@@ -1,6 +1,7 @@
 // "/update-required": this app version is older than the server's minAppVersion (GET /config),
 // so it may not pay any more; the pay POST would answer 426 app_version_unsupported.
-// Reached from the pay screen only (F5). Showing it at start on home too is a follow-up.
+// Reached from the pay screen (F5: the config gate, or a 426 on the pay POST) and from home's
+// Scan button when the config read at start already says this version is too old (U2).
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { configQuery } from '@mensa/api';
 import { useTranslation } from '@mensa/i18n';
@@ -16,7 +17,7 @@ export default function UpdateRequired() {
   const { t } = useTranslation();
   const { colors, spacing, type } = useTheme();
   const router = useRouter();
-  // Already in the cache (the pay screen just read it), so this costs no request.
+  // Already in the cache (home or the pay screen just read it), so this costs no request.
   const { data } = useQuery({ ...configQuery(api), staleTime: 60_000 });
 
   return (

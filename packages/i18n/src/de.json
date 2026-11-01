@@ -408,7 +408,10 @@
   "home": {
     "tagline": "Zahle dein Essen mit einem QR-Code.",
     "scan": "QR-Code scannen",
-    "history": "Verlauf"
+    "history": "Verlauf",
+    "updateRequired": "Zum Bezahlen ist ein App-Update nötig.",
+    "paused": "Zahlungen sind gerade pausiert",
+    "pausedHint": "Versuch es in ein paar Minuten noch mal. Dein Verlauf funktioniert weiter."
   },
   "dev": {
     "faults": {
