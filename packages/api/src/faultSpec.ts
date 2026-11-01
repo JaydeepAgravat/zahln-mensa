@@ -4,8 +4,12 @@
 //
 // Syntax: comma-separated `name=value` pairs.
 // - latencyMs=<ms>                              wait before sending
-// - failBefore|loseAfter|drop|staleRead|expireSession|duplicate = off|once|always
+// - failBefore|paused|loseAfter|drop|staleRead|expireSession|duplicate = off|once|always
 // - on=<target>                                 which requests the faults touch (TARGET_REQUESTS)
+// Whole app (they ignore on=):
+// - appVersion=<x.y.z>                          sent as X-App-Version instead of the real one
+// - paymentsEnabled=true|false                  in every GET /config answer
+// - minAppVersion=<x.y.z>                       in every GET /config answer
 import { createFaultSettings, type FaultSettings, type Fire } from './faults';
 
 /** Which requests the faults apply to. The order is the order the faults screen lists them in. */
@@ -30,6 +34,7 @@ export const TARGET_REQUESTS: Record<FaultTarget, string> = {
 export const FIRE_NAMES = [
   'expireSession',
   'failBefore',
+  'paused',
   'drop',
   'duplicate',
   'loseAfter',
@@ -58,6 +63,11 @@ function isFaultTarget(value: string): value is FaultTarget {
   return (FAULT_TARGETS as readonly string[]).includes(value);
 }
 
+/** Dotted numbers only ('0.9.0', '99'): what X-App-Version and minAppVersion carry. */
+function isVersion(value: string): boolean {
+  return /^\d+(\.\d+)*$/.test(value);
+}
+
 /**
  * Parses the spec; an empty or missing spec means every fault off. Without `on=` the faults
  * touch `defaultTarget`: the pay POST in the student app, the order POST on the till.
@@ -79,6 +89,12 @@ export function parseFaultSpec(
       settings.latencyMs = Number(value);
     } else if (isFireName(name) && isFire(value)) {
       settings[name] = value;
+    } else if (name === 'appVersion' && isVersion(value)) {
+      settings.appVersion = value;
+    } else if (name === 'paymentsEnabled' && (value === 'true' || value === 'false')) {
+      settings.paymentsEnabled = value === 'true';
+    } else if (name === 'minAppVersion' && isVersion(value)) {
+      settings.minAppVersion = value;
     } else {
       problems.push(pair);
     }
@@ -98,12 +114,24 @@ export function formatFaultSpec(settings: FaultSettings, target: FaultTarget): s
   for (const name of FIRE_NAMES) {
     if (settings[name] !== 'off') parts.push(`${name}=${settings[name]}`);
   }
+  // The whole-app switches last, each only when it differs from "the real value".
+  if (settings.appVersion !== '') parts.push(`appVersion=${settings.appVersion}`);
+  if (settings.paymentsEnabled !== null) {
+    parts.push(`paymentsEnabled=${String(settings.paymentsEnabled)}`);
+  }
+  if (settings.minAppVersion !== '') parts.push(`minAppVersion=${settings.minAppVersion}`);
   return parts.join(',');
 }
 
 /** True when at least one switch would change a request (the apps warn in the log then). */
 export function isAnyFaultOn(settings: FaultSettings): boolean {
-  return settings.latencyMs > 0 || FIRE_NAMES.some((name) => settings[name] !== 'off');
+  return (
+    settings.latencyMs > 0 ||
+    FIRE_NAMES.some((name) => settings[name] !== 'off') ||
+    settings.appVersion !== '' ||
+    settings.paymentsEnabled !== null ||
+    settings.minAppVersion !== ''
+  );
 }
 
 /** True for the requests `target` names. Matched on the URL text: RN's URL class is incomplete. */

@@ -42,6 +42,32 @@ describe('parseFaultSpec', () => {
     expect(parseFaultSpec('on=refund', 'order').target).toBe('refund');
   });
 
+  it('reads the kill switch fault and the three whole-app switches', () => {
+    const spec = parseFaultSpec(
+      'paused=once,appVersion=0.9.0,paymentsEnabled=false,minAppVersion=99.0.0',
+    );
+    expect(spec.settings).toEqual({
+      ...createFaultSettings(),
+      paused: 'once',
+      appVersion: '0.9.0',
+      paymentsEnabled: false,
+      minAppVersion: '99.0.0',
+    });
+    expect(spec.problems).toEqual([]);
+    expect(parseFaultSpec('paymentsEnabled=true').settings.paymentsEnabled).toBe(true);
+  });
+
+  it('refuses a version that is not dotted numbers, and paymentsEnabled other than true|false', () => {
+    const spec = parseFaultSpec('appVersion=old,minAppVersion=,paymentsEnabled=no,appVersion=1.');
+    expect(spec.problems).toEqual([
+      'appVersion=old',
+      'minAppVersion=',
+      'paymentsEnabled=no',
+      'appVersion=1.',
+    ]);
+    expect(spec.settings).toEqual(createFaultSettings());
+  });
+
   it('collects what it cannot read instead of guessing', () => {
     const spec = parseFaultSpec(
       'drop=twice,lose=once,latencyMs=fast,on=everything,failBefore=once',
@@ -55,6 +81,22 @@ describe('parseFaultSpec', () => {
 describe('formatFaultSpec', () => {
   it('writes only the target when every fault is off', () => {
     expect(formatFaultSpec(createFaultSettings(), 'pay')).toBe('on=pay');
+  });
+
+  it('writes the whole-app switches last, only when they differ from the real values', () => {
+    const settings: FaultSettings = {
+      ...createFaultSettings(),
+      paused: 'once',
+      appVersion: '0.9.0',
+      paymentsEnabled: false,
+      minAppVersion: '99.0.0',
+    };
+    expect(formatFaultSpec(settings, 'pay')).toBe(
+      'on=pay,paused=once,appVersion=0.9.0,paymentsEnabled=false,minAppVersion=99.0.0',
+    );
+    expect(formatFaultSpec({ ...createFaultSettings(), paymentsEnabled: true }, 'all')).toBe(
+      'on=all,paymentsEnabled=true',
+    );
   });
 
   it('writes the target, the latency, then each fault that is on, in check order', () => {
@@ -82,9 +124,14 @@ describe('formatFaultSpec', () => {
         staleRead: 'always',
         expireSession: 'once',
         duplicate: 'always',
+        paused: 'once',
+        appVersion: '0.9.0',
+        paymentsEnabled: false,
+        minAppVersion: '99.0.0',
       },
       'orderRead',
     ],
+    [{ ...createFaultSettings(), paymentsEnabled: true }, 'pay'],
   ])('round trip: parse(format(x)) gives x back (%#)', (settings, target) => {
     expect(parseFaultSpec(formatFaultSpec(settings, target))).toEqual({
       settings,
@@ -99,6 +146,14 @@ describe('isAnyFaultOn', () => {
     expect(isAnyFaultOn(createFaultSettings())).toBe(false);
     expect(isAnyFaultOn({ ...createFaultSettings(), latencyMs: 1500 })).toBe(true);
     expect(isAnyFaultOn({ ...createFaultSettings(), staleRead: 'once' })).toBe(true);
+  });
+
+  it('counts the kill switch fault and each whole-app switch', () => {
+    expect(isAnyFaultOn({ ...createFaultSettings(), paused: 'always' })).toBe(true);
+    expect(isAnyFaultOn({ ...createFaultSettings(), appVersion: '0.9.0' })).toBe(true);
+    // true is a pretended value too: it hides a real `false` from the server.
+    expect(isAnyFaultOn({ ...createFaultSettings(), paymentsEnabled: true })).toBe(true);
+    expect(isAnyFaultOn({ ...createFaultSettings(), minAppVersion: '99.0.0' })).toBe(true);
   });
 });
 

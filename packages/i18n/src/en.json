@@ -438,9 +438,29 @@
         "drop": "Never answers; the request ends at the app's time limit.",
         "duplicate": "A repeated request key gets the first answer again, marked as a replay, as the server does.",
         "loseAfter": "Sends for real, then loses the answer (504): money may have moved.",
-        "staleRead": "Hands back an older version of the order or payment."
+        "staleRead": "Hands back an older version of the order or payment.",
+        "paused": "Answers 503 payments disabled without sending, as when ZAHLN switches payments off after the app read the config."
       },
       "faultA11y": "{{name}}: {{meaning}}",
+      "pretendTitle": "Pretend (whole app)",
+      "pretendIntro": "These ignore “Which requests”: they change what the app says about itself, or what GET /config answers. They stay on until you switch them back.",
+      "pretend": {
+        "appVersion": {
+          "title": "App version sent",
+          "meaning": "Sends this X-App-Version on every request. The real server refuses a payment from a version below its minimum (426)."
+        },
+        "paymentsEnabled": {
+          "title": "Config: payments",
+          "meaning": "Changes paymentsEnabled in the answer to GET /config, as if ZAHLN had paused payments. The server itself still takes them."
+        },
+        "minAppVersion": {
+          "title": "Config: minimum version",
+          "meaning": "Changes minAppVersion in the answer to GET /config, as if this app were too old. The server itself still takes payments."
+        },
+        "real": "Real ({{version}})",
+        "server": "Server",
+        "paused": "Paused"
+      },
       "reset": "Reset all",
       "summaryTitle": "As text, for EXPO_PUBLIC_FAULTS or the journal"
     }

@@ -7,7 +7,13 @@
 //   sees the request (failBefore, expireSession, a duplicate's replay). It may also never
 //   settle (drop) or wait first (latency).
 // - onResponse may return a different Response after the real request went out
-//   (loseAfter, staleRead).
+//   (loseAfter, staleRead, a pretended /config).
+//
+// Two kinds of switches:
+// - Per-target faults (latencyMs and the Fire switches) break the requests `match` picks.
+// - Whole-app switches (appVersion, paymentsEnabled, minAppVersion) ignore `match` and apply to
+//   every request to our baseUrl: they fake who the app is, or what the server's config says,
+//   and the app or the server would say that on every request, not on one.
 //
 // Imported from '@mensa/api/faults', never from '@mensa/api', and added only in dev builds:
 //   if (__DEV__) api.raw.use(createFaultMiddleware(faults, { baseUrl }));
@@ -41,10 +47,27 @@ export interface FaultSettings {
    * that stored answer with `Idempotent-Replayed: true`, without sending. Mimics the server.
    */
   duplicate: Fire;
+  /**
+   * Answer 503 payments_disabled WITHOUT sending: the server's kill switch as seen by a pay
+   * POST that got past the config check (payments switched off between the two).
+   */
+  paused: Fire;
+  /**
+   * Whole app ('' = off): send this as X-App-Version instead of the real version, so the REAL
+   * server refuses the pay POST with 426 app_version_unsupported. Never uses up a 'once'.
+   */
+  appVersion: string;
+  /** Whole app (null = the server's value): `paymentsEnabled` in every GET /config answer. */
+  paymentsEnabled: boolean | null;
+  /** Whole app ('' = the server's value): `minAppVersion` in every GET /config answer. */
+  minAppVersion: string;
 }
 
-/** Fault names that take a Fire value (everything except latencyMs). */
-type FireName = Exclude<keyof FaultSettings, 'latencyMs'>;
+/** Fault names that take a Fire value (all but the latency and the whole-app switches). */
+type FireName = Exclude<
+  keyof FaultSettings,
+  'latencyMs' | 'appVersion' | 'paymentsEnabled' | 'minAppVersion'
+>;
 
 /** All faults off. */
 export function createFaultSettings(): FaultSettings {
@@ -56,6 +79,10 @@ export function createFaultSettings(): FaultSettings {
     staleRead: 'off',
     expireSession: 'off',
     duplicate: 'off',
+    paused: 'off',
+    appVersion: '',
+    paymentsEnabled: null,
+    minAppVersion: '',
   };
 }
 
@@ -84,12 +111,19 @@ export function createFaultMiddleware(faults: FaultSettings, options: FaultOptio
   // Idempotency-Key → first answer, for `duplicate`. Dev only, so it is never cleared.
   const answers = new Map<string, StoredAnswer>();
 
-  const applies = (request: Request) =>
-    request.url.startsWith(options.baseUrl) && (options.match?.(request) ?? true);
+  // Ours: the whole-app switches apply. Matches: the per-target faults apply too.
+  const isOurs = (request: Request) => request.url.startsWith(options.baseUrl);
+  const matches = (request: Request) => options.match?.(request) ?? true;
 
   return {
     async onRequest({ request }) {
-      if (!applies(request)) return undefined;
+      if (!isOurs(request)) return undefined;
+
+      // Whole app, before anything else: the request still goes out, as from an older app.
+      // This middleware runs after the standard headers (added later with `use`), so this
+      // `set` replaces the real version they wrote.
+      if (faults.appVersion !== '') request.headers.set('X-App-Version', faults.appVersion);
+      if (!matches(request)) return undefined;
 
       if (faults.latencyMs > 0) {
         await sleep(faults.latencyMs, request.signal);
@@ -98,6 +132,10 @@ export function createFaultMiddleware(faults: FaultSettings, options: FaultOptio
       }
       if (fires(faults, 'expireSession')) return problemResponse(401, 'session_expired', false);
       if (fires(faults, 'failBefore')) return problemResponse(503, 'unavailable', true);
+      // The server's own words for its kill switch; not retryable, so the client stops at once.
+      if (fires(faults, 'paused')) {
+        return problemResponse(503, 'payments_disabled', false, 'Payments are paused.');
+      }
       if (fires(faults, 'drop')) return hangUntilAborted(request.signal);
 
       const key = request.headers.get('Idempotency-Key');
@@ -107,7 +145,11 @@ export function createFaultMiddleware(faults: FaultSettings, options: FaultOptio
     },
 
     async onResponse({ request, response }) {
-      if (!applies(request)) return undefined;
+      if (!isOurs(request)) return undefined;
+
+      // Whole app: the /config answer with our pretended switches (undefined = unchanged).
+      const pretended = await pretendConfig(request, response, faults);
+      if (!matches(request)) return pretended;
 
       // Remember the REAL answer first, so `duplicate` + `loseAfter` together play the
       // whole story offline: the answer is lost, the same-key retry gets it replayed.
@@ -129,8 +171,11 @@ export function createFaultMiddleware(faults: FaultSettings, options: FaultOptio
       }
 
       if (fires(faults, 'loseAfter')) return problemResponse(504, 'timeout', true);
-      if (faults.staleRead !== 'off') return olderVersion(response, faults);
-      return undefined;
+      if (faults.staleRead !== 'off') {
+        const older = await olderVersion(pretended ?? response, faults);
+        if (older !== undefined) return older;
+      }
+      return pretended;
     },
   };
 }
@@ -143,9 +188,14 @@ function fires(faults: FaultSettings, name: FireName): boolean {
   return true;
 }
 
-/** A problem+json answer shaped exactly like the server's. */
-function problemResponse(status: number, code: string, retryable: boolean): Response {
-  return new Response(JSON.stringify({ code, title: code, status, retryable, detail: null }), {
+/** A problem+json answer shaped exactly like the server's; the title is the code unless given. */
+function problemResponse(
+  status: number,
+  code: string,
+  retryable: boolean,
+  title: string = code,
+): Response {
+  return new Response(JSON.stringify({ code, title, status, retryable, detail: null }), {
     status,
     headers: { 'Content-Type': 'application/problem+json' },
   });
@@ -176,6 +226,38 @@ async function olderVersion(
     status: response.status,
     headers,
   });
+}
+
+/**
+ * For a 2xx JSON answer to GET /config while a config switch is set: a copy with those fields
+ * replaced. Anything else: undefined (the real answer stays). The path is matched on the URL
+ * text, like matchesTarget: React Native's URL class is incomplete.
+ */
+async function pretendConfig(
+  request: Request,
+  response: Response,
+  faults: FaultSettings,
+): Promise<Response | undefined> {
+  const pretending = faults.paymentsEnabled !== null || faults.minAppVersion !== '';
+  if (!pretending || request.method !== 'GET' || !/\/config([?#]|$)/.test(request.url)) {
+    return undefined;
+  }
+  const isJson = response.headers.get('Content-Type')?.includes('json') ?? false;
+  if (!response.ok || !isJson) return undefined;
+  const body: unknown = await response.clone().json();
+  if (typeof body !== 'object' || body === null) return undefined;
+
+  const headers = new Headers(response.headers);
+  // The body length changes; a stale Content-Length would make the reader cut it off.
+  headers.delete('Content-Length');
+  return new Response(
+    JSON.stringify({
+      ...body,
+      ...(faults.paymentsEnabled !== null && { paymentsEnabled: faults.paymentsEnabled }),
+      ...(faults.minAppVersion !== '' && { minAppVersion: faults.minAppVersion }),
+    }),
+    { status: response.status, headers },
+  );
 }
 
 /** A promise that only ends when the signal aborts, rejecting like fetch does. */

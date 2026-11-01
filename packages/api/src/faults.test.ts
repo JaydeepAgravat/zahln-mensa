@@ -328,6 +328,99 @@ describe('fault middleware', () => {
     expect(fake.requests).toHaveLength(0);
   });
 
+  // Added 1 Nov (U2): the kill switch and the forced update.
+
+  it('paused: 503 payments_disabled without sending, not retryable, then switches itself off', async () => {
+    const { fake, faults, pay } = setup([json(201, { id: 'pay_1' })]);
+    faults.paused = 'once';
+    expect(await pay('key-1')).toEqual({
+      ok: false,
+      failure: {
+        kind: 'http',
+        problem: {
+          code: 'payments_disabled',
+          title: 'Payments are paused.',
+          status: 503,
+          retryable: false,
+          detail: null,
+        },
+      },
+    });
+    expect(fake.requests).toHaveLength(0);
+    expect(faults.paused).toBe('off');
+    expect(await pay('key-1')).toMatchObject({ ok: true });
+  });
+
+  it('paused is per target: an unmatched request is sent and does not use up the once', async () => {
+    const { fake, faults, getConfig } = setup([json(200, config)], {
+      match: (request) => request.method === 'POST',
+    });
+    faults.paused = 'once';
+    expect(await getConfig()).toMatchObject({ ok: true });
+    expect(faults.paused).toBe('once');
+    expect(fake.requests).toHaveLength(1);
+  });
+
+  it('appVersion: every request is sent with that X-App-Version, matched or not', async () => {
+    const { fake, faults, getConfig, pay } = setup([json(200, config), json(201, { id: 'p' })], {
+      match: (request) => request.method === 'POST',
+    });
+    faults.appVersion = '0.9.0';
+    await getConfig();
+    await pay('key-1');
+    expect(fake.requests.map((r) => r.headers.get('X-App-Version'))).toEqual(['0.9.0', '0.9.0']);
+  });
+
+  it('appVersion: off sends the real version, and the switch never uses up a once', async () => {
+    const { fake, faults, getConfig } = setup([json(200, config), json(200, config)], {
+      match: (request) => request.method === 'POST',
+    });
+    await getConfig();
+    faults.appVersion = '0.9.0';
+    faults.failBefore = 'once';
+    await getConfig();
+    expect(fake.requests.map((r) => r.headers.get('X-App-Version'))).toEqual(['1.2.3', '0.9.0']);
+    expect(faults).toMatchObject({ appVersion: '0.9.0', failBefore: 'once' });
+  });
+
+  it('paymentsEnabled and minAppVersion: GET /config answers with them, other fields kept', async () => {
+    const real = { ...config, extra: 'kept' };
+    const { faults, getConfig } = setup([json(200, real), json(200, real)]);
+    faults.paymentsEnabled = false;
+    expect(await getConfig()).toMatchObject({
+      ok: true,
+      data: { minAppVersion: '1.0.0', paymentsEnabled: false, extra: 'kept' },
+    });
+    faults.paymentsEnabled = null;
+    faults.minAppVersion = '99.0.0';
+    expect(await getConfig()).toMatchObject({
+      ok: true,
+      data: { minAppVersion: '99.0.0', paymentsEnabled: true, extra: 'kept' },
+    });
+  });
+
+  it('the config switches ignore match, and leave every other body alone', async () => {
+    const { faults, getConfig, getOrder } = setup([json(200, config), json(200, order)], {
+      match: () => false,
+    });
+    faults.paymentsEnabled = false;
+    faults.minAppVersion = '99.0.0';
+    expect(await getConfig()).toMatchObject({
+      ok: true,
+      data: { minAppVersion: '99.0.0', paymentsEnabled: false },
+    });
+    expect(await getOrder()).toMatchObject({ ok: true, data: order });
+  });
+
+  it('the config switches leave an error answer to /config alone', async () => {
+    const { faults, getConfig } = setup([problem(503, 'unavailable', false)]);
+    faults.paymentsEnabled = false;
+    expect(await getConfig()).toMatchObject({
+      ok: false,
+      failure: { problem: { status: 503, code: 'unavailable' } },
+    });
+  });
+
   // The regexes in faultSpec.test.ts run on hand-written URLs; these run on the URLs the real
   // client builds, so a change in how openapi-fetch writes them would show up here.
   it.each<[FaultTarget, boolean, boolean]>([

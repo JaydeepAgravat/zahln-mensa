@@ -2,6 +2,8 @@
 // requests to break, a wait before each one, and how often each fault fires; the change applies
 // to the next request, against the live server, with the app's own production code. The line
 // at the bottom is the same choice as text, for the journal or for EXPO_PUBLIC_FAULTS.
+// "Pretend" holds the whole-app switches: the app version we send, and what GET /config says
+// (the kill switch and the minimum version). They ignore the target.
 //
 // Dev only, twice:
 // - app/_layout.tsx declares this route only when __DEV__, inside the signed-in guard;
@@ -9,6 +11,7 @@
 // The second is needed because Expo Router builds its routes from the FILES in app/: the file
 // is in every bundle, and a route the layout does not declare is still added to the stack, so
 // a release build could open it through the deep link zahln://faults. The redirect closes that.
+import { configQuery } from '@mensa/api';
 import {
   FAULT_TARGETS,
   FIRE_NAMES,
@@ -20,16 +23,31 @@ import {
 import { useTranslation } from '@mensa/i18n';
 import { Button, useTheme } from '@mensa/ui';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { useQueryClient } from '@tanstack/react-query';
 import { Redirect, Stack } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { api } from '@/api';
+import { config } from '@/config';
 import { faultStore } from '@/devtools/faults';
-import { Segmented } from '@/devtools/Segmented';
+import type { FaultChange } from '@/devtools/faultStore';
+import { Segmented, type SegmentedOption } from '@/devtools/Segmented';
 import { useFaults } from '@/devtools/useFaults';
 
 /** The wait presets: none, a slow network, the "taking longer" phase, past most time limits. */
 const LATENCIES = [0, 1500, 5000, 15000] as const;
+
+/** Below the server's minAppVersion (1.0.0 on 1 Nov): the real server answers 426 to a payment. */
+const OLD_VERSION = '0.9.0';
+/** Above any version we will ship: every build of this app counts as too old. */
+const FUTURE_VERSION = '99.0.0';
+
+/**
+ * The "Config: payments" row. `on` (paymentsEnabled=true, only from EXPO_PUBLIC_FAULTS) has no
+ * button, so then neither button shows as chosen instead of one of them lying.
+ */
+type PaymentsChoice = 'server' | 'paused' | 'on';
 
 export default function FaultsRoute() {
   // No hooks above this line, so the early return keeps the Rules of Hooks.
@@ -41,6 +59,24 @@ function FaultsScreen() {
   const { t } = useTranslation();
   const { colors, spacing, type } = useTheme();
   const { settings, target, spec } = useFaults();
+  const queryClient = useQueryClient();
+
+  /**
+   * The screens keep GET /config for 60 s (staleTime). After a config switch changes, the
+   * cached answer is marked old: home (still mounted under this screen) reads it again at once,
+   * and so does the next pay screen, instead of showing the old answer for up to a minute.
+   */
+  function rereadConfig() {
+    void queryClient.invalidateQueries({ queryKey: configQuery(api).queryKey });
+  }
+
+  function setConfigSwitch(change: Pick<FaultChange, 'paymentsEnabled' | 'minAppVersion'>) {
+    faultStore.set(change);
+    rereadConfig();
+  }
+
+  const payments: PaymentsChoice =
+    settings.paymentsEnabled === null ? 'server' : settings.paymentsEnabled ? 'on' : 'paused';
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.screen}>
@@ -101,10 +137,49 @@ function FaultsScreen() {
           })}
         </Section>
 
+        <Section title={t('dev.faults.pretendTitle')}>
+          <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+            {t('dev.faults.pretendIntro')}
+          </Text>
+          <PretendRow
+            name="appVersion"
+            options={[
+              { value: '', text: t('dev.faults.pretend.real', { version: config.appVersion }) },
+              { value: OLD_VERSION, text: OLD_VERSION },
+            ]}
+            value={settings.appVersion}
+            onChange={(appVersion) => faultStore.set({ appVersion })}
+          />
+          <PretendRow<PaymentsChoice>
+            name="paymentsEnabled"
+            options={[
+              { value: 'server', text: t('dev.faults.pretend.server') },
+              { value: 'paused', text: t('dev.faults.pretend.paused') },
+            ]}
+            value={payments}
+            onChange={(choice) =>
+              setConfigSwitch({ paymentsEnabled: choice === 'paused' ? false : null })
+            }
+          />
+          <PretendRow
+            name="minAppVersion"
+            options={[
+              { value: '', text: t('dev.faults.pretend.server') },
+              { value: FUTURE_VERSION, text: FUTURE_VERSION },
+            ]}
+            value={settings.minAppVersion}
+            onChange={(minAppVersion) => setConfigSwitch({ minAppVersion })}
+          />
+        </Section>
+
         <Button
           variant="outlined"
           label={t('dev.faults.reset')}
-          onPress={() => faultStore.reset()}
+          onPress={() => {
+            faultStore.reset();
+            // The pretend switches are off too: a pretended /config must not stay cached.
+            rereadConfig();
+          }}
         />
 
         <Section title={t('dev.faults.summaryTitle')}>
@@ -136,6 +211,39 @@ function FaultsScreen() {
 function setFire(name: FireName, fire: Fire): void {
   const change: Partial<Record<FireName, Fire>> = { [name]: fire };
   faultStore.set(change);
+}
+
+/**
+ * One whole-app switch: its name, what it does, and its choices. A version number is the same
+ * in both languages, so those choices are not translated.
+ */
+function PretendRow<T extends string>({
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  name: 'appVersion' | 'paymentsEnabled' | 'minAppVersion';
+  options: readonly SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  const { t } = useTranslation();
+  const { colors, spacing, type } = useTheme();
+  const title = t(`dev.faults.pretend.${name}.title`);
+  const meaning = t(`dev.faults.pretend.${name}.meaning`);
+  return (
+    <View style={{ gap: spacing.sm }}>
+      <Text style={[type.titleMedium, { color: colors.onSurface }]}>{title}</Text>
+      <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>{meaning}</Text>
+      <Segmented
+        label={t('dev.faults.faultA11y', { name: title, meaning })}
+        options={options}
+        value={value}
+        onChange={onChange}
+      />
+    </View>
+  );
 }
 
 /** A titled part of the screen; the title is a heading for screen-reader navigation. */
