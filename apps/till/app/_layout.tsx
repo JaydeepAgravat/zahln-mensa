@@ -48,7 +48,12 @@ export default function RootLayout() {
   // Held while the root layout is mounted, i.e. as long as the app is open in the foreground.
   // On Android and iOS it sets the platform's keep-screen-on flag; in a browser it asks for a
   // Screen Wake Lock (navigator.wakeLock), where the browser supports it.
-  useKeepAwake();
+  // suppressDeactivateWarnings: the browser grants a wake lock asynchronously and only to a
+  // visible tab. If this layout unmounts first (a reload while the request is pending, or a
+  // hidden tab that never got one), the release would throw "has not activated yet" as an
+  // unhandled rejection: an error overlay in dev, noise in the console in the build, and
+  // nothing to do about it. Releasing a lock that was never granted is fine to ignore.
+  useKeepAwake(undefined, { suppressDeactivateWarnings: true });
   // Once at start: sign the remembered cashier in again, or decide that nobody is signed in.
   useEffect(() => {
     void sessionStore.restore();
