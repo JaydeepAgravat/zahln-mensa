@@ -410,6 +410,41 @@
     "scan": "QR-Code scannen",
     "history": "Verlauf"
   },
+  "dev": {
+    "faults": {
+      "title": "Störungen (Dev)",
+      "intro": "Nur in Entwicklungs-Builds. Diese Schalter stören das Netz absichtlich, um zu zeigen, dass jeder Fehlerweg funktioniert. Eine Änderung gilt ab der nächsten Anfrage.",
+      "targetTitle": "Welche Anfragen",
+      "target": {
+        "pay": "Bezahlen",
+        "paymentRead": "Zahlung lesen",
+        "order": "Bestellung anlegen",
+        "orderRead": "Bestellung lesen",
+        "refund": "Erstatten",
+        "all": "Alle Anfragen"
+      },
+      "latencyTitle": "Wartezeit vor jeder Anfrage",
+      "latency": "{{ms}} ms",
+      "latencyA11y": "{{ms}} Millisekunden",
+      "faultsTitle": "Störungen",
+      "fire": {
+        "off": "Aus",
+        "once": "Einmal",
+        "always": "Immer"
+      },
+      "meaning": {
+        "expireSession": "Antwortet 401 „Sitzung abgelaufen“, ohne zu senden; die App meldet sich neu an.",
+        "failBefore": "Antwortet 503, ohne zu senden: Auf dem Server ist nichts passiert.",
+        "drop": "Antwortet nie; die Anfrage endet am Zeitlimit der App.",
+        "duplicate": "Ein wiederholter Anfrage-Schlüssel bekommt die erste Antwort noch einmal, als Wiederholung markiert, wie beim Server.",
+        "loseAfter": "Sendet wirklich, verliert dann die Antwort (504): Geld kann geflossen sein.",
+        "staleRead": "Liefert eine ältere Version der Bestellung oder Zahlung."
+      },
+      "faultA11y": "{{name}}: {{meaning}}",
+      "reset": "Alles zurücksetzen",
+      "summaryTitle": "Als Text, für EXPO_PUBLIC_FAULTS oder das Journal"
+    }
+  },
   "language": {
     "de": "Deutsch",
     "en": "English",

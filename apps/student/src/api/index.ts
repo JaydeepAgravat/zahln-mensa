@@ -33,5 +33,6 @@ export const { api, sessionStore } = createSessionApi(
   },
 );
 
-// Dev builds only, and only when Metro was started with EXPO_PUBLIC_FAULTS (see faults.ts).
+// Dev builds only: the fault switch, set on the faults screen or with EXPO_PUBLIC_FAULTS
+// (see src/devtools/faults.ts). Release builds install nothing.
 installDevFaults(api, config.apiBaseUrl);

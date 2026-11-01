@@ -6,7 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./testing": "./src/testing/fakeFetch.ts",
-    "./faults": "./src/faults.ts"
+    "./faults": "./src/faultsEntry.ts"
   },
   "scripts": {
     "generate": "openapi-typescript openapi.json -o src/schema.d.ts",

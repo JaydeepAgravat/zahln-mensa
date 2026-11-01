@@ -167,6 +167,10 @@ function ThemedStack({ storageReady }: { storageReady: boolean }) {
         <Stack.Screen name="history/[id]" options={{ headerShown: true }} />
         {/* Full screen, no header: the only way on is its "Back to home" button. */}
         <Stack.Screen name="update-required" />
+        {/* The dev fault switch, declared only in dev builds and only while signed in (the
+            faults act on signed-in requests). app/faults.tsx also redirects home in a release
+            build, because Expo Router adds a route for every file even when it is not listed. */}
+        {__DEV__ && <Stack.Screen name="faults" options={{ headerShown: true }} />}
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)/pick-user" />

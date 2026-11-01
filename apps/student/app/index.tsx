@@ -59,6 +59,14 @@ export default function Home() {
           label={t('session.signOut')}
           onPress={() => void sessionStore.signOut()}
         />
+        {/* Dev builds only: the fault switch (app/faults.tsx). Last, away from the real actions. */}
+        {__DEV__ && (
+          <Button
+            variant="outlined"
+            label={t('dev.faults.title')}
+            onPress={() => router.push('/faults')}
+          />
+        )}
       </View>
     </SafeAreaView>
   );

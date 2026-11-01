@@ -410,6 +410,41 @@
     "scan": "Scan QR code",
     "history": "History"
   },
+  "dev": {
+    "faults": {
+      "title": "Faults (dev)",
+      "intro": "Dev builds only. These switches break the network on purpose, to show that every failure path works. A change applies to the next request.",
+      "targetTitle": "Which requests",
+      "target": {
+        "pay": "Pay",
+        "paymentRead": "Read a payment",
+        "order": "Create an order",
+        "orderRead": "Read an order",
+        "refund": "Refund",
+        "all": "All requests"
+      },
+      "latencyTitle": "Wait before each request",
+      "latency": "{{ms}} ms",
+      "latencyA11y": "{{ms}} milliseconds",
+      "faultsTitle": "Faults",
+      "fire": {
+        "off": "Off",
+        "once": "Once",
+        "always": "Always"
+      },
+      "meaning": {
+        "expireSession": "Answers 401 session expired without sending; the app signs in again.",
+        "failBefore": "Answers 503 without sending: nothing happened on the server.",
+        "drop": "Never answers; the request ends at the app's time limit.",
+        "duplicate": "A repeated request key gets the first answer again, marked as a replay, as the server does.",
+        "loseAfter": "Sends for real, then loses the answer (504): money may have moved.",
+        "staleRead": "Hands back an older version of the order or payment."
+      },
+      "faultA11y": "{{name}}: {{meaning}}",
+      "reset": "Reset all",
+      "summaryTitle": "As text, for EXPO_PUBLIC_FAULTS or the journal"
+    }
+  },
   "language": {
     "de": "Deutsch",
     "en": "English",
