@@ -63,7 +63,8 @@ export function createOrder(
  * POST /orders/{orderId}/payments (student). ONE attempt, 20 s limit: the pay reducer
  * counts attempts and waits backoffMs(attempt) itself (PLAN 4.1), so retrying here too
  * would multiply the attempts and hide them from the state machine.
- * A 401 session_expired is still logged in again and replayed once (same key, safe).
+ * A 401 session_expired or unauthorized is still logged in again and replayed once (same
+ * key, safe).
  */
 export function payOrder(
   api: Api,

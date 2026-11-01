@@ -39,13 +39,25 @@ export function createSessionApi(
 
   // Every call goes through here, so no screen has to remember this rule (PLAN 4.1): when the
   // server rejects our token for good (401 unauthorized), sign out, and the app's route guard
-  // shows its sign-in screen. session_expired never arrives here as long as the re-login works;
-  // if it fails, the caller gets the 401 and decides (the pay flow keeps its intent).
+  // shows its sign-in screen. client.call already logged in again once on a 401
+  // session_expired or unauthorized (needsReLogin), so a 401 unauthorized only arrives here
+  // when that did not help: the re-login could not run (nobody signed in, no password kept),
+  // the server refused it, or it refused the replay with the FRESH token too. A failed
+  // re-login after session_expired returns that 401, which is not a rejection: the user stays
+  // signed in and the caller decides (the pay flow keeps its intent).
+  // Not again when already signed out: reLogin signs out itself when the server refuses the
+  // login, and a second sign-out would only run onSignOut and notify the screens twice.
   const api: Api = {
     raw: client.raw,
     call: async (run, callOptions) => {
       const result = await client.call(run, callOptions);
-      if (!result.ok && isAuthRejected(result.failure)) await sessionStore.signOut();
+      if (
+        !result.ok &&
+        isAuthRejected(result.failure) &&
+        sessionStore.getState().status !== 'signedOut'
+      ) {
+        await sessionStore.signOut();
+      }
       return result;
     },
   };

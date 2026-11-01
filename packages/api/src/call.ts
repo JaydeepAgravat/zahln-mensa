@@ -9,9 +9,10 @@
 //   repeat (`safe: true`): GETs, and POSTs that resend the same Idempotency-Key and whose
 //   caller does not count attempts itself. The pay POST is not retried here: the pay
 //   reducer counts its attempts and decides (PLAN 4.1), so a second counter would hide them.
-// - one silent re-login when the token has expired (401 session_expired), then the same
-//   request once more. Same Idempotency-Key, same body, so repeating it is always safe;
-//   the replay does not use up a retry attempt.
+// - one silent re-login when the server no longer takes our token (401 session_expired or
+//   401 unauthorized, see needsReLogin), then the same request once more. Same
+//   Idempotency-Key, same body, so repeating it is always safe; the replay does not use up
+//   a retry attempt.
 // - one answer type, ApiResult, for every outcome.
 //
 // Apps call it through `api.call(...)` (see client.ts), not directly.
@@ -87,10 +88,13 @@ export async function performCall<T>(
     if (result.ok) return result;
     const { failure } = result;
 
-    // Token expired: log in again once, then send the same request again. Not counted as
-    // an attempt. If the login fails we return the ORIGINAL 401: the pay reducer maps
-    // session_expired to "signed out" and keeps the intent for after the next login.
-    if (isSessionExpired(failure) && !reLoggedIn && deps.reLogin !== undefined) {
+    // Token no longer taken: log in again once, then send the same request again. Not
+    // counted as an attempt. At most ONE login per call (`reLoggedIn`): if the replay with
+    // the fresh token is refused too, that refusal is real and goes back to the caller.
+    // If the login fails we return the ORIGINAL 401: createSessionApi signs out on
+    // `unauthorized`, and the pay reducer maps both codes to "signed out" and keeps the
+    // intent for after the next login.
+    if (needsReLogin(failure) && !reLoggedIn && deps.reLogin !== undefined) {
       reLoggedIn = true;
       if (!(await deps.reLogin())) return result;
       if (isAborted(callerSignal)) return { ok: false, failure: { kind: 'aborted' } };
@@ -105,15 +109,23 @@ export async function performCall<T>(
 }
 
 /**
- * True for the one 401 that a new login fixes. `unauthorized` (no or bad token) and
- * `invalid_credentials` (wrong password) are not: logging in again would not help or
- * would hide a real sign-out.
+ * True for the 401s that a new login may fix: our token is no longer taken.
+ *
+ * Both codes, because of how the server answers an expired token (probe, 1 Nov): ONLY the
+ * first request that arrives with it gets `session_expired`; every later request with the
+ * same token gets `unauthorized` ("Log in first."). The apps send several requests at once
+ * (the pay screen's order poll, Home's /config, History), so after ~5 min one of them gets
+ * `session_expired` and its neighbours `unauthorized`. Treating only the first as "expired"
+ * signed the user out while the re-login was already renewing the token.
+ *
+ * Never `invalid_credentials`: that is the answer to a login with a wrong password, and
+ * logging in again with the same password would only ask the same question again.
  */
-export function isSessionExpired(failure: ApiFailure): boolean {
+export function needsReLogin(failure: ApiFailure): boolean {
   return (
     failure.kind === 'http' &&
     failure.problem.status === 401 &&
-    failure.problem.code === 'session_expired'
+    (failure.problem.code === 'session_expired' || failure.problem.code === 'unauthorized')
   );
 }
 

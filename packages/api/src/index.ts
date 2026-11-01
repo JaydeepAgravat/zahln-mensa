@@ -33,7 +33,7 @@ export {
   DEFAULT_TIMEOUT_MS,
   SAFE_ATTEMPTS,
   isRetryable,
-  isSessionExpired,
+  needsReLogin,
   type ApiResult,
   type CallOptions,
   type RawResult,

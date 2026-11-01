@@ -51,7 +51,8 @@ export interface ApiConfig {
   /** Replaces the global fetch; tests pass a fake here. */
   fetch?: FetchFn;
   /**
-   * Called when a request answers 401 session_expired (the token lives about 5 min).
+   * Called when a request answers 401 session_expired or unauthorized (the token lives about
+   * 5 min; see needsReLogin in call.ts for why both).
    * The app logs in again with the stored credentials, stores the new token so getToken()
    * returns it, and resolves true; false (or a throw) when it could not. The request is then
    * sent once more. Calls that expire together share ONE login. Absent: no re-login.

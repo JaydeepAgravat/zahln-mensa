@@ -99,15 +99,18 @@ describe('re-login on session_expired', () => {
     expect(fake.requests).toHaveLength(2);
   });
 
-  it.each(['unauthorized', 'invalid_credentials'])(
-    'does not log in again on 401 %s',
-    async (code) => {
-      const { fake, getConfig, logins } = setup(undefined, problem(401, code, false));
-      expect(await getConfig()).toMatchObject({ ok: false, failure: { problem: { code } } });
-      expect(logins()).toBe(0);
-      expect(fake.requests).toHaveLength(1);
-    },
-  );
+  it('does not log in again on 401 invalid_credentials (a wrong password must not loop)', async () => {
+    const { fake, getConfig, logins } = setup(
+      undefined,
+      problem(401, 'invalid_credentials', false),
+    );
+    expect(await getConfig()).toMatchObject({
+      ok: false,
+      failure: { problem: { code: 'invalid_credentials' } },
+    });
+    expect(logins()).toBe(0);
+    expect(fake.requests).toHaveLength(1);
+  });
 
   it('returns the 401 unchanged when the app gave no onSessionExpired', async () => {
     const fake = createFakeFetch(expired());
@@ -165,6 +168,56 @@ describe('re-login on session_expired', () => {
     await getConfig();
     await getConfig();
     expect(logins()).toBe(2);
+  });
+});
+
+// The server answers session_expired only to the FIRST request with an expired token; every
+// later request with that token gets 401 unauthorized (probe, 1 Nov). So unauthorized gets the
+// same one re-login and replay.
+describe('re-login on unauthorized', () => {
+  const unauthorized = () => problem(401, 'unauthorized', false);
+
+  it('logs in again once and replays the request with the new token', async () => {
+    const { fake, getConfig, logins } = setup(undefined, unauthorized(), json(200, config));
+    expect(await getConfig()).toMatchObject({ ok: true, data: config });
+    expect(logins()).toBe(1);
+    expect(fake.requests.map((r) => r.headers.get('Authorization'))).toEqual([
+      'Bearer tok_old',
+      'Bearer tok_new',
+    ]);
+  });
+
+  it('returns the 401 when the replay with the fresh token is refused too, without a second login', async () => {
+    const { fake, getConfig, logins } = setup(undefined, unauthorized(), unauthorized());
+    expect(await getConfig()).toMatchObject({
+      ok: false,
+      failure: { kind: 'http', problem: { status: 401, code: 'unauthorized' } },
+    });
+    expect(logins()).toBe(1);
+    expect(fake.requests).toHaveLength(2);
+  });
+
+  it('returns the original 401 when the login answers false', async () => {
+    const { fake, getConfig } = setup(() => Promise.resolve(false), unauthorized());
+    expect(await getConfig()).toMatchObject({
+      ok: false,
+      failure: { problem: { code: 'unauthorized' } },
+    });
+    expect(fake.requests).toHaveLength(1);
+  });
+
+  it('returns the 401 unchanged when the app gave no onSessionExpired', async () => {
+    const fake = createFakeFetch(unauthorized());
+    const api = createApi({
+      baseUrl: 'https://api.test',
+      candidateId: 'c_test',
+      appVersion: '1.2.3',
+      getToken: () => 'tok',
+      fetch: fake.fetch,
+    });
+    const result = await api.call((signal) => api.raw.GET('/config', { signal }));
+    expect(result).toMatchObject({ ok: false, failure: { problem: { code: 'unauthorized' } } });
+    expect(fake.requests).toHaveLength(1);
   });
 });
 

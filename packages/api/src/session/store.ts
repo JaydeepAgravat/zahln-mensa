@@ -51,8 +51,9 @@ export interface SessionStore {
    */
   restore: () => Promise<void>;
   /**
-   * The token expired (401 session_expired): logs in again as the signed-in user, with the
-   * password kept in memory. True when a new token is in place, so the client can replay.
+   * The token is no longer taken (401 session_expired or unauthorized): logs in again as the
+   * signed-in user, with the password kept in memory. True when a new token is in place, so
+   * the client can replay. False when nobody is signed in or no password is kept.
    */
   reLogin: () => Promise<boolean>;
 }
