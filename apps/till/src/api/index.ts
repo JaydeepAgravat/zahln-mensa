@@ -6,6 +6,7 @@ import { createSessionApi } from '@mensa/api';
 import { createServerClock } from '@mensa/domain';
 import { fetch as expoFetch } from 'expo/fetch';
 import { config } from '@/config';
+import { installDevFaults } from '@/devtools/faults';
 import { mmkvCredentials } from '@/session/mmkvCredentials';
 import { TEST_PASSWORD } from '@/session/seededCashiers';
 import { keyValueStorage } from '@/storage/appStorage';
@@ -30,3 +31,7 @@ export const { api, sessionStore } = createSessionApi(
     passwordForRestore: () => TEST_PASSWORD,
   },
 );
+
+// Dev builds only: the fault switch, from ?faults= on the web or EXPO_PUBLIC_FAULTS on a device
+// (see src/devtools/faults.ts). Release builds and the deployed web build install nothing.
+installDevFaults(api, config.apiBaseUrl);
