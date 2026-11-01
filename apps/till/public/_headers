@@ -25,5 +25,5 @@
   # the font's path, and a stale hash fails silently as an unstyled till. Injected CSS can
   # restyle the page but not run code; injected script, which can, stays blocked.
   # The icon font is a .ttf under /assets/ (same origin): font-src 'self'.
-  # Change connect-src together with EXPO_PUBLIC_API_URL (and for Sentry, day 4).
+  # Change connect-src together with EXPO_PUBLIC_API_URL (crash reporting, if added: ADR-006).
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://dev.zahln.de; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'

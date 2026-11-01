@@ -59,7 +59,7 @@ Bad, accepted:
 - **Two layers to read.** To follow one payment you read the reducer and the hook; the hook's comments map each action to its effect.
 - **The reducer cannot see timers.** The phases are computed from server time on each screen tick (`checkingPhase` with `useServerNow`), not entered as states; the reducer only stores `checkingSince`.
 - **One intent slot.** Paying a different order while another intent is unfinished overwrites the stored intent; the older payment's outcome is then visible only in History.
-- **The order poll cannot identify our payment.** An order's `paymentId` may be someone else's payment, and a payment read carries no key, so in `checking` the reducer uses the order only to see that it expired with no payment on it. Only our own 201 or a same-key replay gives our payment id.
+- **The order poll is not used to claim a payment.** The spec says an order's `paymentId` is, for a payer, only their own; but a payment read carries no key, so the reducer still takes our payment id only from our own 201 or a same-key replay, and uses the order poll only to see that it expired with no payment on it. (Corrected 1 Nov: an earlier version of this line said the id may be someone else's, which the spec rules out. Trusting it would end `checking` a little sooner; left as is, the replay gives the same answer within seconds.)
 - **Deep links use a custom scheme.** `zahln://` is not exclusive: on the iOS simulator another installed app claims it. Production should use universal links and Android App Links (planned ADR-007).
 
 ## How to verify

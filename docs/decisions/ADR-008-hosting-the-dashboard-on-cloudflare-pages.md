@@ -49,7 +49,7 @@ Bad, accepted:
 - **The project is created by CI, not by hand.** wrangler 4.156 detects an AI coding-agent session (`CLAUDECODE` and similar variables) and sends `pages project create` for a missing project to Cloudflare Workers instead; in GitHub Actions that never applies.
 - **Secrets are fragile to set.** The first deploy failed because the `CLOUDFLARE_ACCOUNT_ID` secret ended in a newline; it was set again with `printf '%s' … | gh secret set CLOUDFLARE_ACCOUNT_ID` and the run repeated with `gh run rerun --failed`.
 - **wrangler runs through `npx`,** so it is not locked with an integrity hash in `pnpm-lock.yaml`; the exact version is pinned in the workflow.
-- **`connect-src` must follow the API.** A build with another `VITE_API_URL`, and Sentry on day 4, need their hosts added to the CSP.
+- **`connect-src` must follow the API.** A build with another `VITE_API_URL`, or crash reporting if it is ever added (ADR-006), needs its host added to the CSP.
 - **No preview deployments** for branches, and the `production` environment has no protection rules yet ("deployment branches: main only" would be a cheap second lock).
 
 ## How to verify

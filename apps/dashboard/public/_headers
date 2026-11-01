@@ -19,5 +19,5 @@
   # Only our own files may run or style the page, and it may only talk to itself and the API.
   # No 'unsafe-inline': the build has no inline script or <style>, React sets style props
   # through the DOM (not covered by CSP) and the icons' SVG has no style attribute.
-  # Change connect-src together with VITE_API_URL (and for Sentry, day 4).
+  # Change connect-src together with VITE_API_URL (crash reporting, if added: ADR-006).
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://dev.zahln.de; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
