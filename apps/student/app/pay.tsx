@@ -20,6 +20,7 @@ import {
   Button,
   Chip,
   formatCountdown,
+  spokenText,
   StatusChip,
   useAnnounceOnIos,
   useFocusOnChange,
@@ -408,6 +409,14 @@ function Review({
   const phaseMessage = phase === 'running' ? '' : t(`pay.phase.${phase}`);
   useAnnounceOnIos(phaseMessage);
 
+  // The screen reader starts on the place heading when the review appears. Without this,
+  // TalkBack puts its focus on the first focusable element of the new screen, which is the
+  // header's back button ("Navigate up"): the scanner REPLACED itself with this screen, so to
+  // Android it is a new window. Keyed by the order id: once per order, never on the countdown's
+  // re-renders every second.
+  const headingRef = useRef<ComponentRef<typeof Text>>(null);
+  useFocusOnChange(headingRef, order.id);
+
   const groupName = order.priceGroup ? t(`role.${order.priceGroup}`) : '';
   const time = formatCountdown(seconds);
 
@@ -415,7 +424,11 @@ function Review({
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.xl }}>
         <View style={{ gap: spacing.sm }}>
-          <Text accessibilityRole="header" style={[type.titleLarge, { color: colors.onSurface }]}>
+          <Text
+            ref={headingRef}
+            accessibilityRole="header"
+            style={[type.titleLarge, { color: colors.onSurface }]}
+          >
             {t('pay.place', { mensa: order.mensa.name, till: order.till.name })}
           </Text>
           {phase === 'over' ? (
@@ -533,23 +546,35 @@ interface InAppConfirmProps {
 function InAppConfirm({ amount, onConfirm, onCancel }: InAppConfirmProps) {
   const { t } = useTranslation();
   const { colors, spacing, type } = useTheme();
+  const title = t('pay.confirm.noLockTitle');
+  const hint = t('pay.confirm.noLockHint');
   return (
     <View style={{ gap: spacing.md }}>
       <View
+        // ONE element, read as one sentence: "No screen lock set up: confirm here. This phone
+        // has …". A plain group, no "alert" role: it explains, it does not warn of an error, and
+        // TalkBack would add the word "Alert". The polite live region already reads it when it
+        // appears after the Pay tap. Our own label, so the icon cannot add an empty part.
         accessible
-        // Polite live region: TalkBack reads the notice when it appears after the Pay tap.
+        accessibilityLabel={spokenText([title, hint])}
         accessibilityLiveRegion="polite"
         style={[styles.card, { backgroundColor: colors.warningContainer, padding: spacing.lg }]}
       >
         <View style={[styles.row, { gap: spacing.sm }]}>
-          <MaterialIcons name="lock-open" size={24} color={colors.onWarningContainer} />
+          {/* Decorative: the title says it in words. Left visible to TalkBack, the icon font's
+              glyph was an element with an empty name, read as a leading ". ". */}
+          <MaterialIcons
+            name="lock-open"
+            size={24}
+            color={colors.onWarningContainer}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
           <Text style={[type.titleMedium, { color: colors.onWarningContainer, flexShrink: 1 }]}>
-            {t('pay.confirm.noLockTitle')}
+            {title}
           </Text>
         </View>
-        <Text style={[type.bodyMedium, { color: colors.onWarningContainer }]}>
-          {t('pay.confirm.noLockHint')}
-        </Text>
+        <Text style={[type.bodyMedium, { color: colors.onWarningContainer }]}>{hint}</Text>
       </View>
       <Button label={`${t('pay.confirm.button')} · ${amount}`} onPress={onConfirm} />
       <Button variant="outlined" label={t('common.cancel')} onPress={onCancel} />
@@ -583,8 +608,22 @@ interface MessageProps {
   live?: boolean;
 }
 
-/** A centred message: chip or icon, title, hint, actions. Every non-review state uses it. */
-function Message({
+/**
+ * A centred message: chip or icon, title, hint, actions. Every non-review state uses it.
+ *
+ * key: a progress message (`live`) and a result (`focusTitle`) are never the same element.
+ * React keeps a component when the next screen renders the same one in the same place, and
+ * only changes its props: "Sending" → "Paid" (the POST answered `confirmed` at once) would turn
+ * the mounted polite live region into the focused heading, and TalkBack read the result twice,
+ * once for the text change and once for the focus. A new key mounts the result fresh, without
+ * a live region from its first render. Sending attempt 2 → 3 keeps the key, so the live region
+ * still reads that change.
+ */
+function Message(props: MessageProps) {
+  return <MessageView key={props.live === true ? 'live' : 'still'} {...props} />;
+}
+
+function MessageView({
   title,
   hint,
   status,
@@ -598,11 +637,13 @@ function Message({
   // Title and hint are one element for results (focused) and progress (live), see below.
   const grouped = live || focusTitle;
   const summaryRef = useRef<ComponentRef<typeof View>>(null);
-  // Keyed by the title: the same Message stays mounted from "Sending" to "Paid" (React reuses
-  // it), so a change of title, not a mount, is what must move the focus.
+  // Keyed by the title: focused on mount, and again when a result's title changes while it
+  // stays mounted (one result after another, e.g. "Couldn't load" → Retry → "Not found"). Never a
+  // live message turned result: Message's key mounts the result fresh (see there).
   useFocusOnChange(summaryRef, focusTitle ? title : null);
-  const spokenHint = hintAccessibilityLabel ?? hint;
-  useAnnounceOnIos(live ? [title, spokenHint].filter(Boolean).join('. ') : '');
+  // What a screen reader says for the group: one sentence, no ".." before the role.
+  const spoken = spokenText([title, hintAccessibilityLabel ?? hint]);
+  useAnnounceOnIos(live ? spoken : '');
   return (
     <View style={[styles.message, { padding: spacing.lg, gap: spacing.lg }]}>
       {status !== undefined && <StatusChip status={status} />}
@@ -623,10 +664,12 @@ function Message({
           whenever its text changes, e.g. "Still being checked" after "Taking longer" with the
           same hint. It must be an element of its own for that: a plain wrapper View is
           flattened away by the renderer, and TalkBack then said nothing (tried).
+          Its label is `spoken`: TalkBack's own joining read "… at the till.. Heading".
           Not the buttons or the spinner below: those are not news. */}
       <View
         ref={summaryRef}
         accessible={grouped}
+        {...(grouped && { accessibilityLabel: spoken })}
         accessibilityRole={grouped ? 'header' : 'none'}
         accessibilityLiveRegion={live ? 'polite' : 'none'}
         style={{ gap: spacing.lg }}

@@ -7,6 +7,7 @@ export { Button } from './components/Button';
 export { StateMessage } from './components/StateMessage';
 export { Chip, StatusChip, type KnownStatus } from './components/StatusChip';
 export { LanguageSwitch } from './language/LanguageSwitch';
+export { spokenText } from './a11y/announcement';
 export { useAnnounceOnIos } from './a11y/useAnnounce';
 export { useFocusOnChange } from './a11y/useFocusOnChange';
 export { formatCountdown, useServerCountdown, useServerNow } from './time';
