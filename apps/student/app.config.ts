@@ -32,6 +32,11 @@ const config: ExpoConfig = {
   },
   android: {
     package: 'com.jaydeepagravat.mensa.student',
+    // Android's integer build number: every uploaded build must carry a higher one than the
+    // last (the store refuses a repeat; a phone will not install a lower one over a higher
+    // one). 1 was the preview builds of 30 and 31 Oct; 2 is the 1.0.0 release build of 1 Nov.
+    // The marketing `version` above stays 1.0.0 (the same code, finished).
+    versionCode: 2,
     // No Android cloud backup: the app stores a session and payment intents that must not be
     // restored onto another device.
     allowBackup: false,
